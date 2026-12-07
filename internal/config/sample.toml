@@ -1,44 +1,44 @@
-# ~/.config/rv/config.toml — значения по умолчанию
+# ~/.config/rv/config.toml: default values
 
 editor = "code -g {file}:{line}"   # {file}, {line}, {col}
 theme = "dark"                     # dark | light
 color = "auto"                     # auto | truecolor | 256
 glyphs = "unicode"                 # unicode | ascii
 tab_width = 4
-recent_commits = 10                # N для фильтра «файлы из N последних коммитов»
-ignore = [".git", "node_modules", "vendor", "dist", "build", "target"]  # для папок вне git
-roots = ["~/src"]                  # этап 4: где искать репозитории для ссылок PR
-scan_depth = 3                     # этап 4
+recent_commits = 10                # N for the "files from the last N commits" filter
+ignore = [".git", "node_modules", "vendor", "dist", "build", "target"]  # for folders outside git
+roots = ["~/src"]                  # stage 4: where to look for repositories of PR links
+scan_depth = 3                     # stage 4
 
-# Ключи верхнего уровня — до первой [таблицы]: после неё они попадут внутрь таблицы.
+# Top-level keys go before the first [table]: after it they end up inside the table.
 
 [viewer]
-highlight_max_kb = 1024            # больше — без подсветки
-open_max_mb = 50                   # больше — не открывать
-diff_context = 3                   # этап 3
+highlight_max_kb = 1024            # larger files: no highlighting
+open_max_mb = 50                   # larger files: not opened
+diff_context = 3                   # stage 3
 
-[git]                              # этапы 3–5
+[git]                              # stages 3–5
 fetch_interval_min = 10
 parallel_jobs = 8
 
-[search]                           # этап 2
+[search]                           # stage 2
 max_results = 5000
 history_size = 100
 
-# Примеры ниже закомментированы: раскомментируйте и поправьте под себя.
+# The examples below are commented out: uncomment and adjust them.
 
-# Короткие имена проектов: rv api
+# Short project names: rv api
 # [projects.api]
 # path = "~/src/backend/api"
-# base_branch = "develop"          # этап 3; вместо origin/HEAD
+# base_branch = "develop"          # stage 3; instead of origin/HEAD
 
-# [[url_rules]]                    # этап 4
+# [[url_rules]]                    # stage 4
 # name = "corp-gitlab"
 # pattern = '^https://gitlab\.corp\.example/(?P<repo>.+?)/-/merge_requests/(?P<number>\d+)'
 # remote = "gitlab.corp.example/{repo}"
 # pr_ref = "refs/merge-requests/{number}/head"
 
-# Клавиши: раздел 9 ТЗ, справка rv — F1. "none" снимает привязку.
+# Keys: spec section 9, rv help is F1. "none" removes a binding.
 # [keys.global]
 # "ctrl+q" = "quit"
 # [keys.tree]

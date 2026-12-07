@@ -1,49 +1,49 @@
 # rv
 
-Консольный просмотрщик кода для локального ревью в git-репозиториях: дерево файлов, просмотр с подсветкой, переключение веток и фильтр «файлы из N последних коммитов». Работает в WSL2 и Windows Terminal. Требования — [docs/TZ.md](docs/TZ.md), статус этапа 1 — [docs/plan-stage1.md](docs/plan-stage1.md).
+A terminal code viewer for local review in git repositories: a file tree, a viewer with highlighting, branch switching and a "files from the last N commits" filter. Works in WSL2 and Windows Terminal. Requirements: [docs/SPEC.md](docs/SPEC.md); stage 1 status: [docs/plan-stage1.md](docs/plan-stage1.md).
 
-## Сборка и установка
+## Build and install
 
-Нужны Go (тулчейн из `go.mod` скачается сам) и git 2.23+.
+You need Go (the toolchain from `go.mod` is downloaded automatically) and git 2.23+.
 
 ```sh
 CGO_ENABLED=0 go build -o bin/rv ./cmd/rv
-install -m 755 bin/rv ~/.local/bin/rv     # ~/.local/bin должен быть в PATH
+install -m 755 bin/rv ~/.local/bin/rv     # ~/.local/bin must be in PATH
 ```
 
-## Запуск
+## Running
 
 ```sh
-rv                       # текущая папка
-rv ~/work/api ~/work/web # несколько проектов в одном дереве
-rv api                   # алиас из [projects] в конфиге
-rv main.go               # открыть файл
-rv ~/work/api feature/x  # проект и сразу переключить ветку
+rv                       # the current folder
+rv ~/work/api ~/work/web # several projects in one tree
+rv api                   # an alias from [projects] in the config
+rv main.go               # open a file
+rv ~/work/api feature/x  # a project, switching to a branch right away
 ```
 
-## Клавиши
+## Keys
 
-| Клавиши | Действие |
+| Keys | Action |
 |---|---|
-| W/A/S/D или стрелки | ходить по дереву, раскрывать и сворачивать папки |
-| Enter | открыть файл |
-| Tab | фокус: дерево или файл |
-| Alt+B | ветки: поиск буквами, Enter — переключить |
-| Alt+C / Alt+N | фильтр по N последним коммитам / задать N |
-| Ctrl+E | открыть в редакторе на строке курсора |
-| Ctrl+G | перейти к строке |
-| Alt+0 | скрыть дерево |
-| F1 | все клавиши |
-| Ctrl+Q | выход |
+| W/A/S/D or arrows | move through the tree, expand and collapse folders |
+| Enter | open a file |
+| Tab | focus: tree or file |
+| Alt+B | branches: type to search, Enter switches |
+| Alt+C / Alt+N | filter by the last N commits / set N |
+| Ctrl+E | open in the editor at the cursor line |
+| Ctrl+G | go to line |
+| Alt+0 | hide the tree |
+| F1 | all keys |
+| Ctrl+Q | quit |
 
-rv не меняет файлы: при изменённых файлах ветка не переключается, rv показывает список и ничего не трогает.
+rv does not change files: with modified files the branch is not switched; rv lists them and touches nothing.
 
-## Настройки
+## Settings
 
-`~/.config/rv/config.toml`. Пример со всеми значениями по умолчанию:
+`~/.config/rv/config.toml`. A sample with all default values:
 
 ```sh
 mkdir -p ~/.config/rv && rv --print-config > ~/.config/rv/config.toml
 ```
 
-Редактор по умолчанию — `code -g {file}:{line}` (VS Code с расширением WSL). Клавиши переназначаются в `[keys.<контекст>]`.
+The default editor is `code -g {file}:{line}` (VS Code with the WSL extension). Keys are rebound in `[keys.<context>]`.

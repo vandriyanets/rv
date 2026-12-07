@@ -11,9 +11,9 @@ import (
 	"time"
 )
 
-// Status возвращает изменённые и проиндексированные отслеживаемые файлы
-// (термин «грязное дерево»). Неотслеживаемые файлы не учитываются. Пути —
-// относительно корня репозитория.
+// Status returns modified and staged tracked files (a "dirty tree").
+// Untracked files do not count. Paths are relative to the repository
+// root.
 func (r Runner) Status(ctx context.Context) ([]string, error) {
 	out, err := r.Run(ctx, "status", "--porcelain=v1", "-z", "--untracked-files=no")
 	if err != nil {
@@ -28,21 +28,21 @@ func (r Runner) Status(ctx context.Context) ([]string, error) {
 		}
 		files = append(files, e[3:])
 		if e[0] == 'R' || e[0] == 'C' {
-			i++ // следующая запись — старый путь
+			i++ // the next record is the old path
 		}
 	}
 	return files, nil
 }
 
-// Files — список файлов проекта (TREE-01).
+// Files is the list of project files (TREE-01).
 type Files struct {
-	Paths      []string        // отсортированы, без повторов, без удалённых с диска
-	Submodules map[string]bool // пути подмодулей
-	Tracked    int             // число отслеживаемых файлов (ENV-07)
+	Paths      []string        // sorted, unique, without files deleted from disk
+	Submodules map[string]bool // submodule paths
+	Tracked    int             // number of tracked files (ENV-07)
 }
 
-// ListFiles возвращает отслеживаемые и неигнорируемые неотслеживаемые файлы
-// относительно папки Runner.Dir. Файлы, удалённые с диска, не попадают.
+// ListFiles returns tracked and non-ignored untracked files relative to
+// Runner.Dir. Files deleted from disk are left out.
 func (r Runner) ListFiles(ctx context.Context) (Files, error) {
 	var (
 		wg                   sync.WaitGroup
@@ -67,7 +67,7 @@ func (r Runner) ListFiles(ctx context.Context) (Files, error) {
 	}
 	f := Files{Submodules: map[string]bool{}}
 	seen := map[string]bool{}
-	// Формат --stage: "<mode> <object> <stage>\t<path>".
+	// --stage format: "<mode> <object> <stage>\t<path>".
 	for _, e := range splitNUL(staged) {
 		meta, path, ok := strings.Cut(e, "\t")
 		if !ok || seen[path] {
@@ -93,16 +93,16 @@ func (r Runner) ListFiles(ctx context.Context) (Files, error) {
 	return f, nil
 }
 
-// Branch — локальная или удалённая ветка (BR-01).
+// Branch is a local or remote branch (BR-01).
 type Branch struct {
-	Remote  string // пусто у локальной
-	Short   string // имя без remote
+	Remote  string // empty for a local branch
+	Short   string // name without the remote
 	Current bool
 	Time    time.Time
 	Subject string
 }
 
-// Name — имя для показа: "main" или "origin/feature".
+// Name is the display name: "main" or "origin/feature".
 func (b Branch) Name() string {
 	if b.Remote == "" {
 		return b.Short
@@ -110,8 +110,8 @@ func (b Branch) Name() string {
 	return b.Remote + "/" + b.Short
 }
 
-// Branches возвращает ветки по дате последнего коммита, свежие первыми.
-// Удалённая ветка, у которой есть локальная с тем же именем, пропускается (BR-02).
+// Branches returns branches by last commit date, newest first. A remote
+// branch that has a local branch with the same name is skipped (BR-02).
 func (r Runner) Branches(ctx context.Context) ([]Branch, error) {
 	out, err := r.Run(ctx, "for-each-ref", "--sort=-committerdate",
 		"--format=%(refname)%00%(committerdate:unix)%00%(HEAD)%00%(contents:subject)%00",
@@ -155,17 +155,17 @@ func (r Runner) Branches(ctx context.Context) ([]Branch, error) {
 	return branches, nil
 }
 
-// DirtyError — переключение отклонено: в дереве есть изменения (BR-04).
+// DirtyError means the switch was refused: the tree has changes (BR-04).
 type DirtyError struct {
 	Files []string
 }
 
 func (e *DirtyError) Error() string {
-	return fmt.Sprintf("есть изменённые файлы: %d", len(e.Files))
+	return fmt.Sprintf("modified files: %d", len(e.Files))
 }
 
-// Switch переключает рабочую папку на ветку (BR-03, BR-05). Чистота дерева
-// проверяется непосредственно перед командой.
+// Switch switches the working tree to a branch (BR-03, BR-05). The tree is
+// checked for changes right before the command.
 func (r Runner) Switch(ctx context.Context, b Branch) error {
 	files, err := r.Status(ctx)
 	if err != nil {
@@ -182,7 +182,7 @@ func (r Runner) Switch(ctx context.Context, b Branch) error {
 	return err
 }
 
-// HasCommits сообщает, есть ли в репозитории коммиты.
+// HasCommits reports whether the repository has commits.
 func (r Runner) HasCommits(ctx context.Context) (bool, error) {
 	_, err := r.Run(ctx, "rev-parse", "--verify", "-q", "HEAD")
 	var gerr *Error
@@ -192,10 +192,10 @@ func (r Runner) HasCommits(ctx context.Context) (bool, error) {
 	return err == nil, err
 }
 
-// RecentFiles возвращает файлы из n последних не-merge коммитов HEAD,
-// затронувших папку Runner.Dir, в порядке git log, без повторов (FILT-02).
-// Пути — относительно Runner.Dir. Проверку, что файл есть на диске, делает
-// вызывающий код по списку ListFiles.
+// RecentFiles returns files from the last n non-merge commits of HEAD that
+// touched Runner.Dir, in git log order, without duplicates (FILT-02).
+// Paths are relative to Runner.Dir. The caller checks that a file exists on
+// disk using the ListFiles result.
 func (r Runner) RecentFiles(ctx context.Context, n int) ([]string, error) {
 	out, err := r.Run(ctx, "log", "-n", strconv.Itoa(n), "--no-merges",
 		"--name-only", "--no-renames", "--relative", "--format=", "-z", "--", ".")
@@ -214,7 +214,7 @@ func (r Runner) RecentFiles(ctx context.Context, n int) ([]string, error) {
 	return files, nil
 }
 
-// ResolveHead узнаёт ветку у git, когда .git/HEAD не читается напрямую.
+// ResolveHead asks git for the branch when .git/HEAD cannot be read directly.
 func (r Runner) ResolveHead(ctx context.Context) (Head, error) {
 	out, err := r.Run(ctx, "rev-parse", "--abbrev-ref", "HEAD")
 	if err != nil {
@@ -231,7 +231,7 @@ func (r Runner) ResolveHead(ctx context.Context) (Head, error) {
 	return Head{Detached: true, SHA: strings.TrimSpace(string(out))}, nil
 }
 
-// Version возвращает версию git как [major, minor].
+// Version returns the git version as [major, minor].
 func (r Runner) Version(ctx context.Context) ([2]int, error) {
 	out, err := r.Run(ctx, "version")
 	if err != nil {
@@ -243,24 +243,24 @@ func (r Runner) Version(ctx context.Context) ([2]int, error) {
 func parseVersion(s string) ([2]int, error) {
 	f := strings.Fields(s)
 	if len(f) < 3 {
-		return [2]int{}, fmt.Errorf("не разобрать версию git: %q", s)
+		return [2]int{}, fmt.Errorf("cannot parse git version: %q", s)
 	}
 	parts := strings.SplitN(f[2], ".", 3)
 	var v [2]int
 	for i := 0; i < 2 && i < len(parts); i++ {
 		n, err := strconv.Atoi(parts[i])
 		if err != nil {
-			return [2]int{}, fmt.Errorf("не разобрать версию git: %q", s)
+			return [2]int{}, fmt.Errorf("cannot parse git version: %q", s)
 		}
 		v[i] = n
 	}
 	return v, nil
 }
 
-// MinVersion — минимальная версия git (раздел 6 ТЗ: команда switch).
+// MinVersion is the minimum git version (spec section 6: the switch command).
 var MinVersion = [2]int{2, 23}
 
-// VersionOK сообщает, что версия не ниже MinVersion.
+// VersionOK reports that the version is at least MinVersion.
 func VersionOK(v [2]int) bool {
 	return v[0] > MinVersion[0] || v[0] == MinVersion[0] && v[1] >= MinVersion[1]
 }

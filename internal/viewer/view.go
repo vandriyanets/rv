@@ -7,35 +7,35 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// Segment — часть логической строки, занимающая одну экранную строку.
+// Segment is the part of a logical line that takes one screen row.
 type Segment struct {
-	Start, End int // байтовые границы в строке
-	Col        int // колонка начала сегмента в логической строке (для табуляции)
+	Start, End int // byte bounds in the line
+	Col        int // column where the segment starts in the logical line (for tabs)
 }
 
-// Row — экранная строка области просмотра.
+// Row is a screen row of the viewer.
 type Row struct {
-	Line  int // индекс логической строки; -1 — пустая строка за концом файла
-	Seg   int // номер сегмента в строке
+	Line  int // logical line index; -1 is an empty row after the end of the file
+	Seg   int // segment number in the line
 	First bool
 	Segment
 }
 
-// View — курсор и прокрутка документа с переносом строк (VIEW-02, VIEW-03, VIEW-07).
+// View is the cursor and scrolling of a document with wrapped lines (VIEW-02, VIEW-03, VIEW-07).
 type View struct {
 	doc      *Doc
 	tabWidth int
-	width    int // ширина области вместе с номерами строк
+	width    int // width of the area including line numbers
 	height   int
 
-	cursor  int // логическая строка курсора
-	topLine int // первая видимая экранная строка: строка и её сегмент
+	cursor  int // logical line of the cursor
+	topLine int // first visible screen row: the line and its segment
 	topSeg  int
 
 	cache map[int][]Segment
 }
 
-// New создаёт вид документа.
+// New creates a view of a document.
 func New(doc *Doc, tabWidth int) *View {
 	if tabWidth < 1 {
 		tabWidth = 4
@@ -43,21 +43,21 @@ func New(doc *Doc, tabWidth int) *View {
 	return &View{doc: doc, tabWidth: tabWidth, width: 80, height: 1, cache: map[int][]Segment{}}
 }
 
-// Doc возвращает документ.
+// Doc returns the document.
 func (v *View) Doc() *Doc { return v.doc }
 
-// Cursor — логическая строка курсора (с нуля).
+// Cursor is the logical line of the cursor (zero based).
 func (v *View) Cursor() int { return v.cursor }
 
-// LineCount — число строк.
+// LineCount is the number of lines.
 func (v *View) LineCount() int { return len(v.doc.Lines) }
 
-// Gutter — ширина колонки номеров вместе с пробелом после неё.
+// Gutter is the width of the line number column including the space after it.
 func (v *View) Gutter() int {
 	return len(strconv.Itoa(max(len(v.doc.Lines), 1))) + 1
 }
 
-// TextWidth — ширина текста без номеров.
+// TextWidth is the text width without line numbers.
 func (v *View) TextWidth() int {
 	if w := v.width - v.Gutter(); w > 1 {
 		return w
@@ -65,7 +65,7 @@ func (v *View) TextWidth() int {
 	return 1
 }
 
-// SetSize задаёт размер области.
+// SetSize sets the area size.
 func (v *View) SetSize(w, h int) {
 	if h < 1 {
 		h = 1
@@ -77,7 +77,7 @@ func (v *View) SetSize(w, h int) {
 	v.clampTop()
 }
 
-// Replace подставляет перечитанный документ, курсор остаётся на месте (VIEW-08).
+// Replace puts in a reloaded document; the cursor stays in place (VIEW-08).
 func (v *View) Replace(doc *Doc) {
 	v.doc = doc
 	v.cache = map[int][]Segment{}
@@ -91,7 +91,7 @@ func (v *View) Replace(doc *Doc) {
 	v.ensureVisible()
 }
 
-// Segments переносит строку по ширине текста (VIEW-03, VIEW-04).
+// Segments wraps a line to the text width (VIEW-03, VIEW-04).
 func (v *View) Segments(line int) []Segment {
 	if segs, ok := v.cache[line]; ok {
 		return segs
@@ -111,7 +111,7 @@ func (v *View) rows(line int) int {
 	return len(v.Segments(line))
 }
 
-// wrap делит строку на сегменты шириной не больше width колонок.
+// wrap splits a line into segments at most width columns wide.
 func wrap(s string, width, tab int) []Segment {
 	if isPlainASCII(s) {
 		if len(s) <= width {
@@ -131,7 +131,7 @@ func wrap(s string, width, tab int) []Segment {
 			segs = append(segs, Segment{Start: start, End: i, Col: startCol})
 			start, startCol = i, col
 			if cluster == "\t" {
-				// Табуляция в начале сегмента: ширина считается от новой колонки.
+				// A tab at the start of a segment: its width counts from the new column.
 				_, w = clusterAt(s[i:], col, tab)
 			}
 		}
@@ -141,7 +141,7 @@ func wrap(s string, width, tab int) []Segment {
 	return append(segs, Segment{Start: start, End: len(s), Col: startCol})
 }
 
-// clusterAt возвращает первую графему строки и её ширину на колонке col.
+// clusterAt returns the first grapheme of the string and its width at column col.
 func clusterAt(s string, col, tab int) (string, int) {
 	if s[0] == '\t' {
 		return "\t", tab - col%tab
@@ -165,15 +165,15 @@ func isPlainASCII(s string) bool {
 	return true
 }
 
-// Expand возвращает текст сегмента с раскрытой табуляцией. Колонки
-// считаются от начала логической строки.
+// Expand returns the segment text with tabs expanded. Columns count from
+// the start of the logical line.
 func (v *View) Expand(line string, seg Segment) string {
 	s, _ := ExpandFrom(line[seg.Start:seg.End], seg.Col, v.tabWidth)
 	return s
 }
 
-// ExpandFrom раскрывает табуляцию в куске строки, который начинается на
-// колонке col. Возвращает текст и колонку после него.
+// ExpandFrom expands tabs in a piece of a line that starts at column col.
+// It returns the text and the column after it.
 func ExpandFrom(part string, col, tab int) (string, int) {
 	if !strings.Contains(part, "\t") {
 		if isPlainASCII(part) {
@@ -195,10 +195,10 @@ func ExpandFrom(part string, col, tab int) (string, int) {
 	return b.String(), col
 }
 
-// TabWidth — ширина табуляции.
+// TabWidth is the tab width.
 func (v *View) TabWidth() int { return v.tabWidth }
 
-// Rows возвращает видимые экранные строки.
+// Rows returns the visible screen rows.
 func (v *View) Rows() []Row {
 	out := make([]Row, 0, v.height)
 	line, seg := v.topLine, v.topSeg
@@ -217,11 +217,11 @@ func (v *View) Rows() []Row {
 	return out
 }
 
-// ---- движение курсора ----
+// ---- cursor movement ----
 
-// rowsBefore — сколько экранных строк от верха области до начала line.
-// Для верхней частично прокрученной строки значение отрицательное; для строк
-// выше области — нет смысла, вызывающий код проверяет line >= topLine.
+// rowsBefore is the number of screen rows from the top of the area to the start
+// of line. It is negative for the partly scrolled top line; for lines above the
+// area it means nothing, so callers check line >= topLine.
 func (v *View) rowsBefore(line int) int {
 	n := -v.topSeg
 	for l := v.topLine; l < line; l++ {
@@ -233,12 +233,12 @@ func (v *View) rowsBefore(line int) int {
 	return n
 }
 
-// onScreen — хотя бы часть строки видна.
+// onScreen reports that at least part of the line is visible.
 func (v *View) onScreen(line int) bool {
 	return line >= v.topLine && v.rowsBefore(line) < v.height
 }
 
-// lineStartVisible — видна первая экранная строка line.
+// lineStartVisible reports that the first screen row of line is visible.
 func (v *View) lineStartVisible(line int) bool {
 	if line < v.topLine || line == v.topLine && v.topSeg > 0 {
 		return false
@@ -246,7 +246,7 @@ func (v *View) lineStartVisible(line int) bool {
 	return v.rowsBefore(line) < v.height
 }
 
-// lineEndVisible — видна последняя экранная строка line.
+// lineEndVisible reports that the last screen row of line is visible.
 func (v *View) lineEndVisible(line int) bool {
 	if line < v.topLine {
 		return false
@@ -254,8 +254,8 @@ func (v *View) lineEndVisible(line int) bool {
 	return v.rowsBefore(line)+v.rows(line) <= v.height
 }
 
-// Down — вниз: длинная строка сначала прокручивается, потом курсор
-// переходит на следующую (VIEW-03).
+// Down moves down: a long line scrolls first, then the cursor moves to the
+// next line (VIEW-03).
 func (v *View) Down() {
 	if len(v.doc.Lines) == 0 {
 		return
@@ -270,7 +270,7 @@ func (v *View) Down() {
 	}
 }
 
-// Up — вверх, симметрично Down.
+// Up moves up, the mirror of Down.
 func (v *View) Up() {
 	if len(v.doc.Lines) == 0 {
 		return
@@ -285,8 +285,8 @@ func (v *View) Up() {
 	}
 }
 
-// revealDown прокручивает, пока строка курсора не станет видна целиком;
-// строка выше экрана показывается с начала.
+// revealDown scrolls until the cursor line is fully visible; a line above
+// the screen is shown from its start.
 func (v *View) revealDown() {
 	for !v.lineEndVisible(v.cursor) {
 		if v.topLine == v.cursor && v.topSeg == 0 {
@@ -298,8 +298,8 @@ func (v *View) revealDown() {
 	}
 }
 
-// revealUp показывает строку курсора, ушедшую выше области: короткую —
-// целиком, длинную — с конца, чтобы «вверх» дальше прокручивал её.
+// revealUp shows a cursor line that went above the area: a short one in full,
+// a long one from its end, so that "up" keeps scrolling through it.
 func (v *View) revealUp() {
 	if v.lineStartVisible(v.cursor) {
 		return
@@ -310,7 +310,7 @@ func (v *View) revealUp() {
 	}
 }
 
-// scrollRows сдвигает видимую область на n экранных строк.
+// scrollRows moves the visible area by n screen rows.
 func (v *View) scrollRows(n int) bool {
 	moved := false
 	for ; n > 0; n-- {
@@ -337,7 +337,7 @@ func (v *View) scrollRows(n int) bool {
 	return moved
 }
 
-// atBottom — последняя экранная строка файла уже внизу экрана.
+// atBottom reports that the last screen row of the file is already at the bottom.
 func (v *View) atBottom() bool {
 	n := -v.topSeg
 	for l := v.topLine; l < len(v.doc.Lines); l++ {
@@ -349,13 +349,13 @@ func (v *View) atBottom() bool {
 	return true
 }
 
-// clampTop убирает пустоту под концом файла, если файл длиннее экрана.
+// clampTop removes empty space below the end of the file if the file is longer than the screen.
 func (v *View) clampTop() {
 	if len(v.doc.Lines) == 0 {
 		v.topLine, v.topSeg = 0, 0
 		return
 	}
-	// Отсчитываем height строк от конца файла.
+	// Count height rows back from the end of the file.
 	n := 0
 	l := len(v.doc.Lines) - 1
 	for ; l >= 0; l-- {
@@ -374,7 +374,7 @@ func (v *View) clampTop() {
 	}
 }
 
-// ensureVisible ставит строку курсора в видимую область, если её не видно.
+// ensureVisible brings the cursor line into the visible area if it is not visible.
 func (v *View) ensureVisible() {
 	if !v.lineStartVisible(v.cursor) {
 		v.topLine, v.topSeg = v.cursor, 0
@@ -382,7 +382,7 @@ func (v *View) ensureVisible() {
 	v.clampTop()
 }
 
-// visibleLines — сколько логических строк видно на экране (не меньше 1).
+// visibleLines is how many logical lines are visible on screen (at least 1).
 func (v *View) visibleLines() int {
 	n, rows := 0, -v.topSeg
 	for l := v.topLine; l < len(v.doc.Lines) && rows < v.height; l++ {
@@ -392,7 +392,7 @@ func (v *View) visibleLines() int {
 	return max(n-1, 1)
 }
 
-// PageDown и PageUp — на страницу.
+// PageDown and PageUp move by a page.
 func (v *View) PageDown() {
 	if len(v.doc.Lines) == 0 {
 		return
@@ -413,7 +413,7 @@ func (v *View) PageUp() {
 	v.clampTop()
 }
 
-// Top и Bottom — начало и конец файла.
+// Top and Bottom go to the start and the end of the file.
 func (v *View) Top() {
 	v.cursor, v.topLine, v.topSeg = 0, 0, 0
 }
@@ -427,7 +427,7 @@ func (v *View) Bottom() {
 	v.clampTop()
 }
 
-// Goto переходит к строке n (с единицы); строка ставится в треть экрана.
+// Goto goes to line n (one based); the line is placed a third down the screen.
 func (v *View) Goto(n int) {
 	if len(v.doc.Lines) == 0 {
 		return

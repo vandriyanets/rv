@@ -1,7 +1,7 @@
-// Пакет testgit строит временные git-репозитории для тестов. Здесь git
-// вызывается напрямую, мимо белого списка internal/git: init, add, commit и
-// т. п. нужны только для подготовки данных и только в t.TempDir. В коде rv
-// пакет не используется.
+// Package testgit builds temporary git repositories for tests. Here git is
+// called directly, bypassing the internal/git allowlist: init, add, commit
+// and the like are only for preparing data, and only in t.TempDir. rv code
+// does not use this package.
 package testgit
 
 import (
@@ -14,17 +14,17 @@ import (
 	"time"
 )
 
-// Base — время первого коммита; каждый следующий на час позже.
+// Base is the time of the first commit; each next commit is an hour later.
 var Base = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 
-// Repo — временный репозиторий.
+// Repo is a temporary repository.
 type Repo struct {
 	t       testing.TB
 	Dir     string
 	commits int
 }
 
-// Env — окружение без глобального и системного конфига, с фиксированным автором.
+// Env is an environment without global and system config, with a fixed author.
 func Env() []string {
 	env := []string{}
 	for _, kv := range os.Environ() {
@@ -41,15 +41,15 @@ func Env() []string {
 	)
 }
 
-// Skip пропускает тест, если git не установлен.
+// Skip skips the test if git is not installed.
 func Skip(t testing.TB) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
-		t.Skip("git не установлен")
+		t.Skip("git is not installed")
 	}
 }
 
-// New создаёт пустой репозиторий с веткой main.
+// New creates an empty repository with the branch main.
 func New(t testing.TB) *Repo {
 	t.Helper()
 	Skip(t)
@@ -58,12 +58,12 @@ func New(t testing.TB) *Repo {
 	return r
 }
 
-// Open оборачивает существующую папку (например, клон).
+// Open wraps an existing folder (for example, a clone).
 func Open(t testing.TB, dir string) *Repo {
 	return &Repo{t: t, Dir: dir}
 }
 
-// Git выполняет команду git в репозитории и возвращает stdout.
+// Git runs a git command in the repository and returns stdout.
 func (r *Repo) Git(args ...string) string {
 	r.t.Helper()
 	return r.gitEnv(nil, args...)
@@ -81,7 +81,7 @@ func (r *Repo) gitEnv(extra []string, args ...string) string {
 	return string(out)
 }
 
-// Write создаёт или перезаписывает файл (папки создаются).
+// Write creates or overwrites a file (folders are created).
 func (r *Repo) Write(path, content string) {
 	r.t.Helper()
 	full := filepath.Join(r.Dir, filepath.FromSlash(path))
@@ -93,7 +93,7 @@ func (r *Repo) Write(path, content string) {
 	}
 }
 
-// Remove удаляет файл с диска.
+// Remove deletes a file from disk.
 func (r *Repo) Remove(path string) {
 	r.t.Helper()
 	if err := os.Remove(filepath.Join(r.Dir, filepath.FromSlash(path))); err != nil {
@@ -101,7 +101,7 @@ func (r *Repo) Remove(path string) {
 	}
 }
 
-// Read возвращает содержимое файла.
+// Read returns the file contents.
 func (r *Repo) Read(path string) string {
 	r.t.Helper()
 	b, err := os.ReadFile(filepath.Join(r.Dir, filepath.FromSlash(path)))
@@ -111,7 +111,7 @@ func (r *Repo) Read(path string) string {
 	return string(b)
 }
 
-// Commit добавляет все изменения и коммитит их; дата растёт на час с каждым коммитом.
+// Commit adds all changes and commits them; the date grows by an hour per commit.
 func (r *Repo) Commit(msg string) string {
 	r.t.Helper()
 	r.Git("add", "-A")
@@ -122,7 +122,7 @@ func (r *Repo) Commit(msg string) string {
 	return strings.TrimSpace(r.Git("rev-parse", "HEAD"))
 }
 
-// CommitFiles пишет файлы и коммитит их одним коммитом.
+// CommitFiles writes files and commits them in one commit.
 func (r *Repo) CommitFiles(msg string, files map[string]string) string {
 	r.t.Helper()
 	for p, c := range files {
@@ -131,7 +131,7 @@ func (r *Repo) CommitFiles(msg string, files map[string]string) string {
 	return r.Commit(msg)
 }
 
-// Clone клонирует репозиторий во временную папку.
+// Clone clones the repository into a temp folder.
 func (r *Repo) Clone() *Repo {
 	r.t.Helper()
 	dst := filepath.Join(r.t.TempDir(), "clone")
@@ -139,5 +139,5 @@ func (r *Repo) Clone() *Repo {
 	return &Repo{t: r.t, Dir: dst, commits: r.commits + 100}
 }
 
-// String — для сообщений тестов.
+// String is for test messages.
 func (r *Repo) String() string { return fmt.Sprintf("repo(%s)", r.Dir) }

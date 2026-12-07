@@ -11,8 +11,8 @@ import (
 	"rv/internal/testgit"
 )
 
-// best — лучшее время из трёх запусков: так тест не зависит от случайной
-// нагрузки на машину.
+// best is the best time of three runs, so the test does not depend on
+// random load on the machine.
 func best(t *testing.T, f func()) time.Duration {
 	t.Helper()
 	d := time.Hour
@@ -24,10 +24,10 @@ func best(t *testing.T, f func()) time.Duration {
 	return d
 }
 
-// NFR-04: файлы из N ≤ 100 последних коммитов — не дольше 300 мс.
+// NFR-04: files from the last N ≤ 100 commits in at most 300 ms.
 func TestRecentFilesBudget(t *testing.T) {
 	if testing.Short() {
-		t.Skip("долгая подготовка репозитория")
+		t.Skip("slow repository setup")
 	}
 	r := testgit.New(t)
 	for i := 0; i < 100; i++ {
@@ -35,7 +35,7 @@ func TestRecentFilesBudget(t *testing.T) {
 		for j := 0; j < 5; j++ {
 			files[fmt.Sprintf("pkg%02d/f%03d_%d.go", i%10, i, j)] = fmt.Sprintf("package pkg // %d\n", i)
 		}
-		r.CommitFiles(fmt.Sprintf("коммит %d", i), files)
+		r.CommitFiles(fmt.Sprintf("commit %d", i), files)
 	}
 	run := Runner{Dir: r.Dir}
 	var files []string
@@ -46,22 +46,22 @@ func TestRecentFilesBudget(t *testing.T) {
 		}
 	})
 	if len(files) != 500 {
-		t.Errorf("файлов %d, ожидалось 500", len(files))
+		t.Errorf("%d files, want 500", len(files))
 	}
 	t.Logf("N=100: %s", d)
 	if d > 300*time.Millisecond {
-		t.Errorf("фильтр N=100 занял %s, бюджет 300 мс", d)
+		t.Errorf("filter N=100 took %s, budget 300 ms", d)
 	}
 }
 
-// NFR-05: список из 1000 веток — не дольше 300 мс.
+// NFR-05: a list of 1000 branches in at most 300 ms.
 func TestBranchesBudget(t *testing.T) {
 	r := testgit.New(t)
 	var shas []string
 	for i := 0; i < 10; i++ {
-		shas = append(shas, strings.TrimSpace(r.CommitFiles(fmt.Sprintf("коммит %d", i), map[string]string{"a.txt": fmt.Sprint(i)})))
+		shas = append(shas, strings.TrimSpace(r.CommitFiles(fmt.Sprintf("commit %d", i), map[string]string{"a.txt": fmt.Sprint(i)})))
 	}
-	// Ветки — файлы ссылок: так подготовка не запускает git тысячу раз.
+	// Branches are ref files, so the setup does not run git a thousand times.
 	heads := filepath.Join(r.Dir, ".git", "refs", "heads", "feature")
 	if err := os.MkdirAll(heads, 0o755); err != nil {
 		t.Fatal(err)
@@ -81,10 +81,10 @@ func TestBranchesBudget(t *testing.T) {
 		}
 	})
 	if len(bs) != 1000 {
-		t.Errorf("веток %d, ожидалось 1000", len(bs))
+		t.Errorf("%d branches, want 1000", len(bs))
 	}
-	t.Logf("1000 веток: %s", d)
+	t.Logf("1000 branches: %s", d)
 	if d > 300*time.Millisecond {
-		t.Errorf("список веток занял %s, бюджет 300 мс", d)
+		t.Errorf("branch list took %s, budget 300 ms", d)
 	}
 }

@@ -4,11 +4,11 @@
    go.mod                     │3 import "fmt"
    main.go                    │4
    README.md                  │5 func main() {
-                              │6     // очень длинный комментарий очень длинный комментарий очень дл
-                              │↪ инный комментарий очень длинный комментарий очень длинный комментар
-                              │↪ ий очень длинный комментарий очень длинный комментарий очень длинны
-                              │↪ й комментарий
-                              │7     fmt.Println("привет", 42)
+                              │6     // a very long comment that wraps a very long comment that wrap
+                              │↪ s a very long comment that wraps a very long comment that wraps a v
+                              │↪ ery long comment that wraps a very long comment that wraps a very l
+                              │↪ ong comment that wraps
+                              │7     fmt.Println("γειά 世界", 42)
                               │8 }
                               │~
                               │~
@@ -27,4 +27,4 @@
                               │~
                               │~
                               │~
- Ctrl+G к строке  Tab к дереву  Ctrl+E редактор  Alt+B ветка  Alt+C фильтр  F1 справка  Ctrl+Q выход
+ Ctrl+G go to line  Tab to tree  Ctrl+E editor  Alt+B branch  Alt+C filter  F1 help  Ctrl+Q quit

@@ -1,6 +1,6 @@
-// Пакет fuzzy — нечёткий поиск: символы шаблона по порядку, без учёта
-// регистра. Бонусы за начало сегмента (после / - _ . пробела), смену
-// регистра и подряд идущие совпадения (BR-01, позже SRCH-01).
+// Package fuzzy is fuzzy matching: pattern characters in order, case
+// insensitive. Bonuses for segment starts (after / - _ . or space), case
+// changes and consecutive matches (BR-01, later SRCH-01).
 package fuzzy
 
 import (
@@ -9,15 +9,15 @@ import (
 	"unicode/utf8"
 )
 
-// Match — совпадение со строкой Items[Index].
+// Match is a match against Items[Index].
 type Match struct {
 	Index     int
 	Score     int
-	Positions []int // байтовые позиции совпавших символов
+	Positions []int // byte positions of the matched characters
 }
 
-// Find возвращает совпадения, лучшие первыми; при равном счёте — в исходном порядке.
-// Пустой шаблон совпадает со всем.
+// Find returns matches, best first; equal scores keep the original order.
+// An empty pattern matches everything.
 func Find(pattern string, items []string) []Match {
 	pat := []rune(lower(pattern))
 	out := make([]Match, 0, len(items))
@@ -42,7 +42,7 @@ func lower(s string) string {
 	return string(r)
 }
 
-// match пробует начать совпадение с каждого вхождения первого символа и берёт лучшее.
+// match tries to start at every occurrence of the first character and keeps the best.
 func match(pat []rune, s string) (int, []int, bool) {
 	best, bestPos, found := -1, []int(nil), false
 	for start := 0; start < len(s); {
@@ -87,7 +87,7 @@ func matchFrom(pat []rune, s string, start int) (int, []int, bool) {
 	if pi < len(pat) {
 		return 0, nil, false
 	}
-	// Короткие строки при прочих равных выше.
+	// Shorter strings rank higher when everything else is equal.
 	score -= utf8.RuneCountInString(s) / 16
 	return score, pos, true
 }

@@ -4,43 +4,43 @@ import (
 	"strconv"
 )
 
-// Project — содержимое одного проекта в дереве.
+// Project is the content of one project in the tree.
 type Project struct {
-	Label string // подпись корня, когда проектов несколько (TREE-04)
+	Label string // root label when there are several projects (TREE-04)
 	Root  *Node
-	// Message показывается вместо содержимого: «Нет файлов в последних N
-	// коммитах», «В репозитории нет коммитов» (FILT-04).
+	// Message is shown instead of the content: "No files in last N commits",
+	// "No commits yet" (FILT-04).
 	Message string
 }
 
-// Row — строка дерева на экране.
+// Row is a tree line on screen.
 type Row struct {
 	Project int
-	Node    *Node // nil у строки-сообщения
+	Node    *Node // nil for a message line
 	Depth   int
-	Open    bool   // папка раскрыта
-	Root    bool   // строка-корень проекта
-	Label   string // текст корня или сообщения
+	Open    bool   // the folder is expanded
+	Root    bool   // the project root line
+	Label   string // root or message text
 }
 
-// IsFile сообщает, что строка — файл.
+// IsFile reports that the line is a file.
 func (r Row) IsFile() bool { return r.Node != nil && !r.Node.Dir && !r.Root }
 
-// Tree — дерево с раскрытием, курсором и прокруткой.
+// Tree is a tree with expanded folders, a cursor and scrolling.
 type Tree struct {
 	projects []Project
 	rows     []Row
 
-	expanded   map[string]bool // раскрытые папки полного дерева
+	expanded   map[string]bool // expanded folders of the full tree
 	filterMode bool
-	collapsed  map[string]bool // в фильтре: свёрнутые вручную, не запоминаются (FILT-07)
+	collapsed  map[string]bool // in the filter: collapsed by hand, not remembered (FILT-07)
 
 	cursor int
 	top    int
 	height int
 }
 
-// New создаёт пустое дерево.
+// New creates an empty tree.
 func New() *Tree {
 	return &Tree{expanded: map[string]bool{}, collapsed: map[string]bool{}, height: 1}
 }
@@ -87,7 +87,7 @@ func (t *Tree) setOpen(project int, path string, open bool) {
 	}
 }
 
-// SetProjects заменяет содержимое; раскрытые папки и курсор сохраняются (TREE-05, TREE-07).
+// SetProjects replaces the content; expanded folders and the cursor are kept (TREE-05, TREE-07).
 func (t *Tree) SetProjects(ps []Project) {
 	var curKey string
 	var curNode *Node
@@ -100,7 +100,7 @@ func (t *Tree) SetProjects(ps []Project) {
 	if curKey != "" && t.moveToKey(curKey) {
 		return
 	}
-	// Узла больше нет: ищем ближайшую сохранившуюся папку-предка.
+	// The node is gone: find the nearest parent folder that still exists.
 	for n := curNode; n != nil; n = n.Parent {
 		if n.Path != "" && t.moveToKey(key(curProject, n.Path)) {
 			return
@@ -109,8 +109,8 @@ func (t *Tree) SetProjects(ps []Project) {
 	t.clamp()
 }
 
-// SetFilterMode включает режим фильтра: все папки раскрыты, раскрытие не
-// запоминается. При выключении возвращается раскрытие полного дерева.
+// SetFilterMode turns on filter mode: all folders are expanded and expansion
+// is not remembered. Turning it off restores the expansion of the full tree.
 func (t *Tree) SetFilterMode(on bool) {
 	if t.filterMode == on {
 		return
@@ -119,7 +119,7 @@ func (t *Tree) SetFilterMode(on bool) {
 	t.collapsed = map[string]bool{}
 }
 
-// FilterMode сообщает, включён ли режим фильтра.
+// FilterMode reports whether filter mode is on.
 func (t *Tree) FilterMode() bool { return t.filterMode }
 
 func (t *Tree) rebuild() {
@@ -184,7 +184,7 @@ func (t *Tree) clamp() {
 	t.scroll()
 }
 
-// SetHeight задаёт число видимых строк.
+// SetHeight sets the number of visible lines.
 func (t *Tree) SetHeight(h int) {
 	if h < 1 {
 		h = 1
@@ -208,10 +208,10 @@ func (t *Tree) scroll() {
 	}
 }
 
-// Rows возвращает все строки.
+// Rows returns all lines.
 func (t *Tree) Rows() []Row { return t.rows }
 
-// Visible возвращает видимые строки и индекс курсора среди них (-1, если не виден).
+// Visible returns the visible lines and the cursor index among them (-1 if not visible).
 func (t *Tree) Visible() ([]Row, int) {
 	end := t.top + t.height
 	if end > len(t.rows) {
@@ -223,7 +223,7 @@ func (t *Tree) Visible() ([]Row, int) {
 	return t.rows[t.top:end], t.cursor - t.top
 }
 
-// Current возвращает строку под курсором.
+// Current returns the line under the cursor.
 func (t *Tree) Current() (Row, bool) {
 	if t.cursor < 0 || t.cursor >= len(t.rows) {
 		return Row{}, false
@@ -231,20 +231,20 @@ func (t *Tree) Current() (Row, bool) {
 	return t.rows[t.cursor], true
 }
 
-// Move сдвигает курсор на delta строк.
+// Move moves the cursor by delta lines.
 func (t *Tree) Move(delta int) {
 	t.cursor += delta
 	t.clamp()
 }
 
-// Page сдвигает курсор на страницу.
+// Page moves the cursor by a page.
 func (t *Tree) Page(dir int) { t.Move(dir * t.height) }
 
-// Top и Bottom — в начало и конец.
+// Top and Bottom move to the start and the end.
 func (t *Tree) Top()    { t.cursor = 0; t.clamp() }
 func (t *Tree) Bottom() { t.cursor = len(t.rows) - 1; t.clamp() }
 
-// Expand раскрывает папку под курсором, а у раскрытой переходит к первому вложенному.
+// Expand expands the folder under the cursor; on an expanded one it moves to the first child.
 func (t *Tree) Expand() {
 	r, ok := t.Current()
 	if !ok || r.Node == nil || !(r.Node.Dir || r.Root) {
@@ -259,7 +259,7 @@ func (t *Tree) Expand() {
 	}
 }
 
-// Collapse сворачивает раскрытую папку или переходит к родителю.
+// Collapse collapses an expanded folder or moves to the parent.
 func (t *Tree) Collapse() {
 	r, ok := t.Current()
 	if !ok {
@@ -278,8 +278,8 @@ func (t *Tree) Collapse() {
 	}
 }
 
-// Activate — Enter: у папки переключает раскрытие и возвращает nil,
-// у файла возвращает узел, который нужно открыть.
+// Activate is Enter: for a folder it toggles expansion and returns nil,
+// for a file it returns the node to open.
 func (t *Tree) Activate() (Row, bool) {
 	r, ok := t.Current()
 	if !ok || r.Node == nil {
@@ -303,8 +303,8 @@ func (t *Tree) toggle(r Row) {
 	t.moveToKey(k)
 }
 
-// Reveal раскрывает папки до файла и ставит на него курсор (TREE-06).
-// Возвращает false, если файла нет в дереве.
+// Reveal expands folders down to the file and puts the cursor on it (TREE-06).
+// It returns false if the file is not in the tree.
 func (t *Tree) Reveal(project int, path string) bool {
 	if project < 0 || project >= len(t.projects) || t.projects[project].Root == nil {
 		return false
@@ -323,7 +323,7 @@ func (t *Tree) Reveal(project int, path string) bool {
 	return t.moveToKey(key(project, path))
 }
 
-// Has сообщает, есть ли файл в дереве.
+// Has reports whether the file is in the tree.
 func (t *Tree) Has(project int, path string) bool {
 	if project < 0 || project >= len(t.projects) || t.projects[project].Root == nil {
 		return false

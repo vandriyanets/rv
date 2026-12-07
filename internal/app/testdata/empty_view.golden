@@ -6,25 +6,25 @@
    README.md                  │
                               │
                               │
-                              │          rv — просмотр кода
+                              │            rv: code viewer
                               │
-                              │          W/↑            вверх по дереву
-                              │          S/↓            вниз по дереву
-                              │          D/→            раскрыть папку
-                              │          A/←            свернуть папку
-                              │          Enter/Space    открыть файл
-                              │          Tab            фокус: дерево или файл
-                              │          Alt+B          переключить ветку
-                              │          Alt+C          только файлы из последних коммитов
-                              │          Alt+N          сколько коммитов
-                              │          Ctrl+E         открыть в редакторе
-                              │          F1/?           все клавиши
-                              │          Ctrl+Q/Ctrl+C  выход
-                              │
-                              │
+                              │            W/↑            up the tree
+                              │            S/↓            down the tree
+                              │            D/→            expand folder
+                              │            A/←            collapse folder
+                              │            Enter/Space    open file
+                              │            Tab            focus: tree or file
+                              │            Alt+B          switch branch
+                              │            Alt+C          only files from recent commits
+                              │            Alt+N          how many commits
+                              │            Ctrl+E         open in editor
+                              │            F1/?           all keys
+                              │            Ctrl+Q/Ctrl+C  quit
                               │
                               │
                               │
                               │
                               │
- W/S ходить  Enter открыть  Ctrl+E редактор  Alt+B ветка  Alt+C фильтр  F1 справка  Ctrl+Q выход
+                              │
+                              │
+ W/S move  Enter open  Ctrl+E editor  Alt+B branch  Alt+C filter  F1 help  Ctrl+Q quit

@@ -35,7 +35,7 @@ func TestNormalize(t *testing.T) {
 	}
 	for _, bad := range []string{"", "hyper+x", "ctrl+foo", "shift+/", "ctrl+\x01"} {
 		if _, err := Normalize(bad); err == nil {
-			t.Errorf("Normalize(%q): ошибки нет", bad)
+			t.Errorf("Normalize(%q): no error", bad)
 		}
 	}
 }
@@ -45,13 +45,13 @@ func TestDefaultsAreReliable(t *testing.T) {
 		for _, key := range a.Default {
 			norm, err := Normalize(key)
 			if err != nil || norm != key {
-				t.Errorf("%s/%s: клавиша %q не в нормальной форме (%q, %v)", a.Context, a.ID, key, norm, err)
+				t.Errorf("%s/%s: key %q is not in normal form (%q, %v)", a.Context, a.ID, key, norm, err)
 			}
 			if r := unreliable(key); r != "" {
-				t.Errorf("%s/%s: %s ненадёжна: %s", a.Context, a.ID, key, r)
+				t.Errorf("%s/%s: %s is unreliable: %s", a.Context, a.ID, key, r)
 			}
 			if wtReserved[key] {
-				t.Errorf("%s/%s: %s занята Windows Terminal", a.Context, a.ID, key)
+				t.Errorf("%s/%s: %s is taken by Windows Terminal", a.Context, a.ID, key)
 			}
 		}
 	}
@@ -63,7 +63,7 @@ func TestLookupContexts(t *testing.T) {
 		t.Helper()
 		got, ok := k.Lookup(ctx, key)
 		if want == "" && ok {
-			t.Errorf("Lookup(%s, %q) = %q, want ничего", ctx, key, got)
+			t.Errorf("Lookup(%s, %q) = %q, want nothing", ctx, key, got)
 		}
 		if want != "" && got != want {
 			t.Errorf("Lookup(%s, %q) = %q, want %q", ctx, key, got, want)
@@ -74,16 +74,16 @@ func TestLookupContexts(t *testing.T) {
 	check(Tree, "d", "expand")
 	check(Tree, "a", "collapse")
 	check(Tree, "s", "down")
-	check(Tree, "alt+b", "pick_branch") // глобальная работает в дереве
-	check(Viewer, "w", "")              // W/A/S/D — только в дереве
+	check(Tree, "alt+b", "pick_branch") // a global binding works in the tree
+	check(Viewer, "w", "")              // W/A/S/D only in the tree
 	check(Viewer, "ctrl+g", "goto_line")
 	check(Modal, "esc", "cancel")
-	check(Modal, "ctrl+q", "quit") // выход работает в окнах
-	check(Modal, "alt+b", "")      // остальные глобальные — нет
-	check(Global, "ctrl+p", "")    // поиск — этап 2, не привязан
+	check(Modal, "ctrl+q", "quit") // quit works in windows
+	check(Modal, "alt+b", "")      // other global bindings do not
+	check(Global, "ctrl+p", "")    // search is stage 2, not bound
 }
 
-// Caps Lock: заглавные W/A/S/D работают как строчные (KEY-09).
+// Caps Lock: uppercase W/A/S/D work as lowercase (KEY-09).
 func TestLookupCapsLock(t *testing.T) {
 	k := Default()
 	for key, want := range map[string]string{"W": "up", "A": "collapse", "S": "down", "D": "expand"} {
@@ -99,22 +99,22 @@ func TestUserBindings(t *testing.T) {
 		"global": {"ctrl+r": "refresh", "F2": "find_file"},
 	})
 	if len(warns) > 0 {
-		t.Fatalf("предупреждения: %q", warns)
+		t.Fatalf("warnings: %q", warns)
 	}
 	if a, _ := k.Lookup(Tree, "j"); a != "down" {
 		t.Errorf("j = %q", a)
 	}
 	if a, ok := k.Lookup(Tree, "w"); ok {
-		t.Errorf("w после none = %q", a)
+		t.Errorf("w after none = %q", a)
 	}
 	if a, _ := k.Lookup(Tree, "s"); a != "down" {
-		t.Error("привязки по умолчанию потеряны")
+		t.Error("default bindings lost")
 	}
 	if a, _ := k.Lookup(Viewer, "ctrl+r"); a != "refresh" {
 		t.Errorf("ctrl+r = %q", a)
 	}
 	if _, ok := k.Lookup(Global, "f2"); ok {
-		t.Error("действие этапа 2 привязано")
+		t.Error("a stage 2 action is bound")
 	}
 }
 
@@ -124,29 +124,29 @@ func TestUserBindingWarnings(t *testing.T) {
 		"tree": {
 			"ctrl+i":       "up",      // = Tab
 			"ctrl+shift+x": "down",    // = Ctrl+X
-			"ctrl+b":       "top",     // префикс tmux
-			"alt+up":       "top",     // занято WT
-			"ctrl+shift+t": "top",     // занято WT
-			"x":            "fly",     // неизвестное действие
-			"hyper+x":      "up",      // неразборчиво
+			"ctrl+b":       "top",     // tmux prefix
+			"alt+up":       "top",     // taken by WT
+			"ctrl+shift+t": "top",     // taken by WT
+			"x":            "fly",     // unknown action
+			"hyper+x":      "up",      // unreadable
 			"Ctrl+E":       "bottom",  // ok
-			"ctrl+e":       "page_up", // дубль Ctrl+E
+			"ctrl+e":       "page_up", // duplicate of Ctrl+E
 		},
 	})
 	joined := strings.Join(warns, "\n")
 	for _, want := range []string{
-		"keys.sidebar: неизвестный контекст",
-		"Ctrl+I неотличимо от Tab",
-		"Ctrl+Shift+буква",
-		"префикс tmux",
-		"Alt+↑ занято Windows Terminal",
-		"Ctrl+Shift+T занято Windows Terminal",
-		`неизвестное действие "fly"`,
-		"неизвестный модификатор",
-		"уже назначена",
+		"keys.sidebar: unknown context",
+		"Ctrl+I cannot be told apart from Tab",
+		"Ctrl+Shift+letter",
+		"tmux or screen prefix",
+		"Alt+↑ is taken by Windows Terminal",
+		"Ctrl+Shift+T is taken by Windows Terminal",
+		`unknown action "fly"`,
+		"unknown modifier",
+		"already bound",
 	} {
 		if !strings.Contains(joined, want) {
-			t.Errorf("нет предупреждения %q в:\n%s", want, joined)
+			t.Errorf("no warning %q in:\n%s", want, joined)
 		}
 	}
 }

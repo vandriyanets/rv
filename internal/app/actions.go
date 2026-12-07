@@ -32,8 +32,8 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	if m.focus == focusViewer || !m.sidebar {
 		ctx = keymap.Viewer
 	}
-	// Имена действий контекстов и global не пересекаются: всё, что не
-	// действие контекста, обрабатывает global.
+	// Context action names and global ones do not overlap: anything that is not
+	// a context action is handled by global.
 	action, ok := m.km.Lookup(ctx, key)
 	if !ok {
 		return nil
@@ -44,12 +44,12 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	return m.viewerAction(action)
 }
 
-// quit завершает rv. Идущий git switch не прерывается (GIT-03): rv
-// дожидается его и выходит сразу после.
+// quit exits rv. A running git switch is not interrupted (GIT-03): rv waits
+// for it and exits right after.
 func (m *Model) quit() tea.Cmd {
 	if m.switching {
 		m.quitAfterSwitch = true
-		return m.setStatus("Выход после окончания переключения ветки"+m.g.ellipsis, statusInfo)
+		return m.setStatus("Will quit when the branch switch finishes"+m.g.ellipsis, statusInfo)
 	}
 	return tea.Quit
 }
@@ -72,7 +72,7 @@ func (m *Model) global(action string) tea.Cmd {
 		}
 		if m.focus == focusTree {
 			if m.view == nil {
-				return m.setStatus("Сначала откройте файл", statusInfo)
+				return m.setStatus("Open a file first", statusInfo)
 			}
 			m.focus = focusViewer
 		} else {
@@ -84,7 +84,7 @@ func (m *Model) global(action string) tea.Cmd {
 		return m.toggleFilter()
 	case "recent_set":
 		m.pushModal(newInputModal(
-			fmt.Sprintf("Файлы из N последних коммитов: N от 1 до 10000 (сейчас %d)", m.recentN),
+			fmt.Sprintf("Files from the last N commits: N from 1 to 10000 (now %d)", m.recentN),
 			strconv.Itoa(m.recentN), m.setRecentN))
 	case "refresh":
 		return m.refreshAll()
@@ -145,7 +145,7 @@ func (m *Model) viewerAction(action string) tea.Cmd {
 			return nil
 		}
 		m.pushModal(newInputModal(
-			fmt.Sprintf("Перейти к строке: 1–%d", v.LineCount()), "", m.gotoLine))
+			fmt.Sprintf("Go to line: 1-%d", v.LineCount()), "", m.gotoLine))
 	default:
 		return m.global(action)
 	}
@@ -155,7 +155,7 @@ func (m *Model) viewerAction(action string) tea.Cmd {
 func (m *Model) gotoLine(s string) tea.Cmd {
 	n, err := strconv.Atoi(strings.TrimSpace(s))
 	if err != nil || n < 1 {
-		return m.setStatus("Номер строки — целое число больше 0", statusError)
+		return m.setStatus("The line number must be an integer greater than 0", statusError)
 	}
 	if m.view != nil {
 		m.view.Goto(n)
@@ -164,11 +164,11 @@ func (m *Model) gotoLine(s string) tea.Cmd {
 	return nil
 }
 
-// ---- фильтр N коммитов (FILT) ----
+// ---- last N commits filter (FILT) ----
 
 func (m *Model) toggleFilter() tea.Cmd {
 	if !m.filter && !m.anyGit() {
-		return m.setStatus("Фильтр по коммитам работает только в git-проектах: здесь git нет", statusWarn)
+		return m.setStatus("The commit filter works only in git projects: there is no git here", statusWarn)
 	}
 	m.filter = !m.filter
 	m.tree.SetFilterMode(m.filter)
@@ -185,10 +185,10 @@ func (m *Model) toggleFilter() tea.Cmd {
 func (m *Model) setRecentN(s string) tea.Cmd {
 	n, err := strconv.Atoi(strings.TrimSpace(s))
 	if err != nil || n < 1 || n > 10000 {
-		return m.setStatus("N — целое число от 1 до 10000", statusError)
+		return m.setStatus("N must be an integer from 1 to 10000", statusError)
 	}
 	if !m.anyGit() {
-		return m.setStatus("Фильтр по коммитам работает только в git-проектах: здесь git нет", statusWarn)
+		return m.setStatus("The commit filter works only in git projects: there is no git here", statusWarn)
 	}
 	m.recentN = n
 	if !m.filter {
@@ -203,7 +203,7 @@ func (m *Model) setRecentN(s string) tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
-// ---- обновление (F5) ----
+// ---- refresh (F5) ----
 
 func (m *Model) refreshAll() tea.Cmd {
 	var cmds []tea.Cmd
@@ -220,17 +220,17 @@ func (m *Model) refreshAll() tea.Cmd {
 		cmds = append(cmds, m.loadDoc(m.openAbs, true))
 	}
 	m.syncTree()
-	cmds = append(cmds, m.setStatus("Обновлено", statusInfo))
+	cmds = append(cmds, m.setStatus("Refreshed", statusInfo))
 	return tea.Batch(cmds...)
 }
 
-// ---- ветки (BR) ----
+// ---- branches (BR) ----
 
 type branchesMsg struct {
 	proj     int
 	branches []git.Branch
 	err      error
-	startup  bool // RUN-05: найти ветку и переключиться
+	startup  bool // RUN-05: find the branch and switch to it
 }
 
 type switchMsg struct {
@@ -250,10 +250,10 @@ func loadBranches(p *project, startup bool) tea.Cmd {
 func (m *Model) openBranches() tea.Cmd {
 	p := m.activeProject()
 	if p == nil || !p.isGit() {
-		return m.setStatus("Проект не в git: веток нет", statusWarn)
+		return m.setStatus("The project is not in git: no branches", statusWarn)
 	}
 	if m.switching {
-		return m.setStatus("Переключение уже идёт", statusInfo)
+		return m.setStatus("A switch is already running", statusInfo)
 	}
 	m.pushModal(newBranchModal(p))
 	return loadBranches(p, false)
@@ -267,7 +267,7 @@ func (m *Model) startupSwitch() tea.Cmd {
 	}
 	name := m.pendingBranch
 	m.pendingBranch = ""
-	return m.setStatus("Ветка "+name+" не переключена: проект не в git", statusError)
+	return m.setStatus("Branch "+name+" not switched: the project is not in git", statusError)
 }
 
 func (m *Model) onBranches(msg branchesMsg) tea.Cmd {
@@ -275,11 +275,11 @@ func (m *Model) onBranches(msg branchesMsg) tea.Cmd {
 		name := m.pendingBranch
 		m.pendingBranch = ""
 		if msg.err != nil {
-			return m.setStatus("Не получить список веток: "+sanitize.OneLine(msg.err.Error()), statusError)
+			return m.setStatus("Cannot get the branch list: "+sanitize.OneLine(msg.err.Error()), statusError)
 		}
 		b, ok := findBranch(msg.branches, name)
 		if !ok {
-			return m.setStatus("Ветка не найдена: "+sanitize.OneLine(name), statusError)
+			return m.setStatus("Branch not found: "+sanitize.OneLine(name), statusError)
 		}
 		if b.Current {
 			return nil
@@ -292,8 +292,8 @@ func (m *Model) onBranches(msg branchesMsg) tea.Cmd {
 	return nil
 }
 
-// findBranch ищет ветку по имени: локальная, затем «remote/имя», затем
-// удалённая с таким именем (сначала origin).
+// findBranch finds a branch by name: local, then "remote/name", then a remote
+// branch with that name (origin first).
 func findBranch(bs []git.Branch, name string) (git.Branch, bool) {
 	for _, b := range bs {
 		if b.Remote == "" && b.Short == name {
@@ -321,7 +321,7 @@ func (m *Model) switchTo(p *project, b git.Branch) tea.Cmd {
 	m.switching = true
 	idx, run := p.idx, p.run
 	return tea.Batch(
-		m.setStatus("Переключение на "+sanitize.OneLine(b.Name())+m.g.ellipsis, statusInfo),
+		m.setStatus("Switching to "+sanitize.OneLine(b.Name())+m.g.ellipsis, statusInfo),
 		func() tea.Msg { return switchMsg{proj: idx, branch: b, err: run.Switch(bg, b)} },
 	)
 }
@@ -331,7 +331,7 @@ func (m *Model) onSwitch(msg switchMsg) tea.Cmd {
 	if m.quitAfterSwitch {
 		return tea.Quit
 	}
-	m.status.text = "" // «Переключение на …» больше не актуально
+	m.status.text = "" // "Switching to …" is no longer true
 	p := m.project(msg.proj)
 	if p == nil {
 		return nil
@@ -342,45 +342,45 @@ func (m *Model) onSwitch(msg switchMsg) tea.Cmd {
 	switch {
 	case msg.err == nil:
 		cmds := m.refreshProject(p)
-		cmds = append(cmds, m.setStatus("Ветка переключена: "+sanitize.OneLine(msg.branch.Short), statusInfo))
+		cmds = append(cmds, m.setStatus("Switched to branch "+sanitize.OneLine(msg.branch.Short), statusInfo))
 		return tea.Batch(cmds...)
 	case errors.As(msg.err, &dirty):
 		m.pushModal(m.refusalModal(p, target, dirty.Files))
 		return tea.Batch(p.loadStatus())
 	case errors.As(msg.err, &gerr):
-		lines := []string{"git отказался переключать на " + target + ":", ""}
+		lines := []string{"git refused to switch to " + target + ":", ""}
 		for _, l := range trimLines(gerr.Message()) {
 			lines = append(lines, sanitize.OneLine(l))
 		}
-		lines = append(lines, "", "rv ничего не менял.")
-		m.pushModal(newListModal("Ветка не переключена", lines))
+		lines = append(lines, "", "rv changed nothing.")
+		m.pushModal(newListModal("Branch not switched", lines))
 		return nil
 	default:
-		return m.setStatus("Ветка не переключена: "+sanitize.OneLine(msg.err.Error()), statusError)
+		return m.setStatus("Branch not switched: "+sanitize.OneLine(msg.err.Error()), statusError)
 	}
 }
 
-// refusalModal — окно отказа при грязном дереве (BR-04, ENV-07).
+// refusalModal is the refusal window for a dirty tree (BR-04, ENV-07).
 func (m *Model) refusalModal(p *project, target string, files []string) modal {
 	lines := []string{
-		"Переключение на " + target + " не выполнено:",
-		"в рабочей папке есть изменённые файлы.",
+		"Switching to " + target + " was not done:",
+		"the working tree has modified files.",
 		"",
 	}
 	const shown = 20
 	for i, f := range files {
 		if i == shown {
 			rest := len(files) - shown
-			lines = append(lines, fmt.Sprintf("%s и ещё %d", m.g.ellipsis, rest))
+			lines = append(lines, fmt.Sprintf("%s and %d more", m.g.ellipsis, rest))
 			break
 		}
 		lines = append(lines, "  "+sanitize.OneLine(f))
 	}
-	lines = append(lines, "", "rv ничего не менял. Закоммитьте или отложите правки и повторите.")
+	lines = append(lines, "", "rv changed nothing. Commit or stash your changes and try again.")
 	if p.onMnt && p.tracked > 0 && len(files)*2 > p.tracked {
 		lines = append(lines, "",
-			"Изменёнными числятся больше половины файлов. Похоже, репозиторием",
-			"пользуются и Windows-git, и WSL-git: проверьте core.autocrlf и core.filemode.")
+			"More than half of the files show as modified. The repository is probably",
+			"used by both Windows git and WSL git: check core.autocrlf and core.filemode.")
 	}
-	return newListModal("Ветка не переключена", lines)
+	return newListModal("Branch not switched", lines)
 }

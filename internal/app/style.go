@@ -9,8 +9,8 @@ import (
 	"rv/internal/highlight"
 )
 
-// glyphs — символы интерфейса (ENV-06): только рамки и ▸ ▾ ● … ↪ ↑ ↓ ← →
-// или их ASCII-замены.
+// glyphs are the UI symbols (ENV-06): box drawing and ▸ ▾ ● … ↪ ↑ ↓ ← → only,
+// or their ASCII replacements.
 type glyphs struct {
 	closed, open, current, ellipsis, wrap, sep string
 	ascii                                      bool
@@ -26,9 +26,9 @@ func newGlyphs(mode string) glyphs {
 		border: lipgloss.RoundedBorder()}
 }
 
-// ColorProfile выбирает число цветов (ENV-05): COLORTERM=truecolor/24bit или
-// WT_SESSION (Windows Terminal) — 24 бита, иначе 256. Параметр color в
-// конфиге переопределяет выбор.
+// ColorProfile picks the number of colors (ENV-05): COLORTERM=truecolor/24bit or
+// WT_SESSION (Windows Terminal) means 24-bit, otherwise 256. The color setting
+// in the config overrides the choice.
 func ColorProfile(setting string, getenv func(string) string) colorprofile.Profile {
 	switch setting {
 	case "truecolor":
@@ -43,7 +43,7 @@ func ColorProfile(setting string, getenv func(string) string) colorprofile.Profi
 	return colorprofile.ANSI256
 }
 
-// styles — стили, собранные из темы.
+// styles are the styles built from the theme.
 type styles struct {
 	theme highlight.Theme
 

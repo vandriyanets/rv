@@ -17,11 +17,11 @@ import (
 	"rv/internal/viewer"
 )
 
-// ---- ширина и обрезка (ширина символов — как у терминала, wcwidth) ----
+// ---- width and truncation (character width as the terminal sees it, wcwidth) ----
 
 func strWidth(s string) int { return ansi.StringWidthWc(s) }
 
-// trunc обрезает простой текст до w колонок с многоточием в конце.
+// trunc cuts plain text to w columns with an ellipsis at the end.
 func trunc(s string, w int, tail string) string {
 	if w <= 0 {
 		return ""
@@ -35,7 +35,7 @@ func trunc(s string, w int, tail string) string {
 	return ansi.TruncateWc(s, w, tail)
 }
 
-// truncLeft оставляет конец текста: «…/long/path/file.go».
+// truncLeft keeps the end of the text: "…/long/path/file.go".
 func truncLeft(s string, w int) string {
 	if w <= 0 {
 		return ""
@@ -54,13 +54,13 @@ func pad(s string, w int) string {
 	return s
 }
 
-// part — кусок строки со своим стилем.
+// part is a piece of a line with its own style.
 type part struct {
 	text string
 	st   lipgloss.Style
 }
 
-// line собирает строку ровно ширины w: куски обрезаются, остаток заливается fill.
+// line builds a line exactly w wide: pieces are cut, the rest is filled with fill.
 func line(parts []part, w int, fill lipgloss.Style, tail string) string {
 	var b strings.Builder
 	used := 0
@@ -83,7 +83,7 @@ func line(parts []part, w int, fill lipgloss.Style, tail string) string {
 
 // ---- View ----
 
-// View рисует экран.
+// View draws the screen.
 func (m *Model) View() tea.View {
 	var content string
 	switch {
@@ -103,7 +103,7 @@ func (m *Model) View() tea.View {
 	return v
 }
 
-// Render — содержимое экрана без управляющих последовательностей режима (для тестов).
+// Render is the screen content without mode escape sequences (for tests).
 func (m *Model) Render() string { return m.View().Content }
 
 func (m *Model) renderTooSmall() string {
@@ -111,7 +111,7 @@ func (m *Model) renderTooSmall() string {
 	if m.g.ascii {
 		x = "x"
 	}
-	msg := fmt.Sprintf("Окно слишком маленькое: нужно не меньше %d%s%d", minWidth, x, minHeight)
+	msg := fmt.Sprintf("Window too small: need at least %d%s%d", minWidth, x, minHeight)
 	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, trunc(msg, m.width, m.g.ellipsis))
 }
 
@@ -142,7 +142,7 @@ func (m *Model) render() string {
 	return strings.Join(rows, "\n")
 }
 
-// ---- верхняя строка (UI-01) ----
+// ---- top bar (UI-01) ----
 
 func (m *Model) renderTop() string {
 	st := m.st
@@ -162,13 +162,13 @@ func (m *Model) renderTop() string {
 			if p.dirtyReady && len(p.dirty) > 0 {
 				n := len(p.dirty)
 				add(sep, st.barDim)
-				add(fmt.Sprintf("%d %s", n, plural(n, "изменён", "изменено", "изменено")), st.barWarn)
+				add(fmt.Sprintf("%d modified", n), st.barWarn)
 			}
 		}
 	}
 	if m.filter {
 		add(sep, st.barDim)
-		add(fmt.Sprintf("последние %d %s", m.recentN, plural(m.recentN, "коммит", "коммита", "коммитов")), st.barWarn)
+		add(fmt.Sprintf("last %d %s", m.recentN, plural(m.recentN, "commit", "commits")), st.barWarn)
 	}
 
 	var right []part
@@ -179,7 +179,7 @@ func (m *Model) renderTop() string {
 			info = fmt.Sprintf("%d/%d", m.view.Cursor()+1, len(d.Lines))
 		}
 		if d.NoHighlight {
-			right = append(right, part{"без подсветки" + sep, st.barDim})
+			right = append(right, part{"no highlighting" + sep, st.barDim})
 		}
 		path := sanitize.OneLine(m.openRel)
 		if len(m.projects) > 1 {
@@ -196,7 +196,7 @@ func (m *Model) renderTop() string {
 	for _, p := range right {
 		rightW += strWidth(p.text)
 	}
-	// Путь обрезается слева, если не помещается.
+	// The path is cut from the left if it does not fit.
 	if avail := m.width - leftW - 2; rightW > avail && len(right) > 0 {
 		pi := len(right) - 2
 		over := rightW - avail
@@ -213,7 +213,7 @@ func (m *Model) renderTop() string {
 	return line(all, m.width, st.bar, m.g.ellipsis)
 }
 
-// ---- дерево ----
+// ---- tree ----
 
 func (m *Model) renderTree(w, h int) []string {
 	rows, ci := m.tree.Visible()
@@ -271,7 +271,7 @@ func (m *Model) treeRow(r tree.Row, cursor, focused bool, w int) string {
 	return st.Render(text)
 }
 
-// ---- область просмотра ----
+// ---- viewer ----
 
 func (m *Model) renderViewer(w, h int) []string {
 	if m.view == nil {
@@ -281,18 +281,18 @@ func (m *Model) renderViewer(w, h int) []string {
 	var stub string
 	switch d.Kind {
 	case viewer.Binary:
-		stub = "Бинарный файл, " + humanSize(d.Size)
+		stub = "Binary file, " + humanSize(d.Size)
 	case viewer.TooLarge:
-		stub = fmt.Sprintf("Файл больше %d МБ (%s) — не открывается", m.cfg.OpenMaxMB, humanSize(d.Size))
+		stub = fmt.Sprintf("File is larger than %d MB (%s): not opened", m.cfg.OpenMaxMB, humanSize(d.Size))
 	case viewer.Missing:
-		stub = "Файла нет на диске"
+		stub = "File is not on disk"
 	case viewer.Directory:
-		stub = "Это папка или подмодуль"
+		stub = "This is a folder or a submodule"
 	case viewer.Failed:
-		stub = "Не прочитать файл: " + sanitize.OneLine(fmt.Sprint(d.Err))
+		stub = "Cannot read the file: " + sanitize.OneLine(fmt.Sprint(d.Err))
 	default:
 		if len(d.Lines) == 0 {
-			stub = "Пустой файл"
+			stub = "Empty file"
 		}
 	}
 	if stub != "" {
@@ -330,7 +330,7 @@ func (m *Model) renderViewer(w, h int) []string {
 	return out
 }
 
-// renderSegment рисует сегмент строки с подсветкой; табуляция раскрывается.
+// renderSegment draws a line segment with highlighting; tabs are expanded.
 func (m *Model) renderSegment(text string, seg viewer.Segment, spans []highlight.Span, cursor bool, w int) string {
 	classes := m.st.classes
 	if cursor {
@@ -379,7 +379,7 @@ func (m *Model) renderSegment(text string, seg viewer.Segment, spans []highlight
 	return b.String()
 }
 
-// renderHint — подсказка без открытого файла (VIEW-10).
+// renderHint is the hint shown when no file is open (VIEW-10).
 func (m *Model) renderHint(w, h int) []string {
 	type item struct {
 		ctx    keymap.Context
@@ -387,24 +387,24 @@ func (m *Model) renderHint(w, h int) []string {
 		text   string
 	}
 	items := []item{
-		{keymap.Tree, "up", "вверх по дереву"},
-		{keymap.Tree, "down", "вниз по дереву"},
-		{keymap.Tree, "expand", "раскрыть папку"},
-		{keymap.Tree, "collapse", "свернуть папку"},
-		{keymap.Tree, "open", "открыть файл"},
-		{keymap.Global, "switch_focus", "фокус: дерево или файл"},
-		{keymap.Global, "pick_branch", "переключить ветку"},
-		{keymap.Global, "recent_toggle", "только файлы из последних коммитов"},
-		{keymap.Global, "recent_set", "сколько коммитов"},
-		{keymap.Global, "open_in_editor", "открыть в редакторе"},
-		{keymap.Global, "help", "все клавиши"},
-		{keymap.Global, "quit", "выход"},
+		{keymap.Tree, "up", "up the tree"},
+		{keymap.Tree, "down", "down the tree"},
+		{keymap.Tree, "expand", "expand folder"},
+		{keymap.Tree, "collapse", "collapse folder"},
+		{keymap.Tree, "open", "open file"},
+		{keymap.Global, "switch_focus", "focus: tree or file"},
+		{keymap.Global, "pick_branch", "switch branch"},
+		{keymap.Global, "recent_toggle", "only files from recent commits"},
+		{keymap.Global, "recent_set", "how many commits"},
+		{keymap.Global, "open_in_editor", "open in editor"},
+		{keymap.Global, "help", "all keys"},
+		{keymap.Global, "quit", "quit"},
 	}
 	keyW := 0
 	for _, it := range items {
 		keyW = max(keyW, strWidth(m.km.Hint(it.ctx, it.action, m.g.ascii)))
 	}
-	lines := []string{m.st.accent.Bold(true).Render("rv — просмотр кода"), ""}
+	lines := []string{m.st.accent.Bold(true).Render("rv: code viewer"), ""}
 	for _, it := range items {
 		k := m.km.Hint(it.ctx, it.action, m.g.ascii)
 		if k == "" {
@@ -415,7 +415,7 @@ func (m *Model) renderHint(w, h int) []string {
 	return center(lines, w, h)
 }
 
-// center ставит строки в середину области w×h.
+// center puts the lines in the middle of a w x h area.
 func center(lines []string, w, h int) []string {
 	maxW := 0
 	for _, l := range lines {
@@ -448,16 +448,16 @@ func center(lines []string, w, h int) []string {
 func humanSize(n int64) string {
 	switch {
 	case n < 1<<10:
-		return strconv.FormatInt(n, 10) + " Б"
+		return strconv.FormatInt(n, 10) + " B"
 	case n < 1<<20:
-		return fmt.Sprintf("%.1f КБ", float64(n)/(1<<10))
+		return fmt.Sprintf("%.1f KB", float64(n)/(1<<10))
 	case n < 1<<30:
-		return fmt.Sprintf("%.1f МБ", float64(n)/(1<<20))
+		return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
 	}
-	return fmt.Sprintf("%.1f ГБ", float64(n)/(1<<30))
+	return fmt.Sprintf("%.1f GB", float64(n)/(1<<30))
 }
 
-// ---- нижняя строка (UI-03) ----
+// ---- bottom bar (UI-03) ----
 
 func (m *Model) renderBottom() string {
 	st := m.st
@@ -485,21 +485,21 @@ func (m *Model) renderBottom() string {
 	var hints []hint
 	if m.focus == focusViewer || !m.sidebar {
 		hints = []hint{
-			{first(keymap.Viewer, "goto_line"), "к строке"},
-			{first(keymap.Global, "switch_focus"), "к дереву"},
+			{first(keymap.Viewer, "goto_line"), "go to line"},
+			{first(keymap.Global, "switch_focus"), "to tree"},
 		}
 	} else {
 		hints = []hint{
-			{pair(keymap.Tree, "up", "down"), "ходить"},
-			{first(keymap.Tree, "open"), "открыть"},
+			{pair(keymap.Tree, "up", "down"), "move"},
+			{first(keymap.Tree, "open"), "open"},
 		}
 	}
 	hints = append(hints,
-		hint{first(keymap.Global, "open_in_editor"), "редактор"},
-		hint{first(keymap.Global, "pick_branch"), "ветка"},
-		hint{first(keymap.Global, "recent_toggle"), "фильтр"},
-		hint{first(keymap.Global, "help"), "справка"},
-		hint{first(keymap.Global, "quit"), "выход"},
+		hint{first(keymap.Global, "open_in_editor"), "editor"},
+		hint{first(keymap.Global, "pick_branch"), "branch"},
+		hint{first(keymap.Global, "recent_toggle"), "filter"},
+		hint{first(keymap.Global, "help"), "help"},
+		hint{first(keymap.Global, "quit"), "quit"},
 	)
 	parts := []part{{" ", st.bar}}
 	for _, h := range hints {
@@ -514,7 +514,7 @@ func (m *Model) renderBottom() string {
 	return line(parts, m.width, st.bar, m.g.ellipsis)
 }
 
-// ---- окна поверх экрана (UI-04) ----
+// ---- windows over the screen (UI-04) ----
 
 func (m *Model) overlay(rows []string) []string {
 	md := m.modal
@@ -531,7 +531,7 @@ func (m *Model) overlay(rows []string) []string {
 		content = append(content, b)
 	}
 	content = append(content, "", m.st.dim.Render(trunc(footer, inner, m.g.ellipsis)))
-	// Ширина в lipgloss v2 — вместе с рамкой и отступами.
+	// In lipgloss v2 the width includes the border and padding.
 	box := m.st.modal.Width(inner + 4).Render(strings.Join(content, "\n"))
 	boxLines := strings.Split(box, "\n")
 	bw := lipgloss.Width(boxLines[0])

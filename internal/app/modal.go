@@ -14,27 +14,27 @@ import (
 	"rv/internal/sanitize"
 )
 
-// modal — окно поверх экрана (UI-04). В окне работают только привязки
-// modal и выход, печатаемые символы уходят в поле ввода (KEY-01).
+// modal is a window over the screen (UI-04). In a window only modal bindings
+// and quit work; printable characters go to the input field (KEY-01).
 type modal interface {
 	key(m *Model, msg tea.KeyPressMsg, action string) tea.Cmd
-	// render возвращает заголовок, строки содержимого (со стилями, ширины
-	// не больше inner) и подсказку внизу.
+	// render returns the title, the content rows (styled, at most inner wide)
+	// and the hint at the bottom.
 	render(m *Model, inner, maxRows int) (title string, rows []string, footer string)
-	// width — желаемая внутренняя ширина окна.
+	// width is the preferred inner width of the window.
 	width(m *Model) int
 }
 
-// inputHolder — окно с полем ввода (для вставки из буфера).
+// inputHolder is a window with an input field (for pasting).
 type inputHolder interface {
 	field() *textInput
 	changed(m *Model)
 }
 
-// ---- поле ввода ----
+// ---- input field ----
 
-// textInput — однострочное поле: Backspace, Ctrl+U — очистить, Ctrl+W —
-// удалить слово. Эти клавиши не переназначаются.
+// textInput is a single-line field: Backspace, Ctrl+U clears, Ctrl+W deletes
+// a word. These keys cannot be rebound.
 type textInput struct {
 	value []rune
 }
@@ -43,7 +43,7 @@ func (t *textInput) String() string { return string(t.value) }
 
 func (t *textInput) set(s string) { t.value = []rune(s) }
 
-// handle возвращает true, если клавиша относится к полю ввода.
+// handle returns true if the key belongs to the input field.
 func (t *textInput) handle(msg tea.KeyPressMsg) bool {
 	switch {
 	case msg.Code == tea.KeyBackspace && msg.Mod == 0:
@@ -83,7 +83,7 @@ func (m *Model) renderInput(t *textInput, inner int) string {
 	return m.st.accent.Render("> ") + text + cursor
 }
 
-// ---- список строк (сообщения, предупреждения, справка, отказ) ----
+// ---- list of lines (messages, warnings, help, refusal) ----
 
 type listModal struct {
 	title  string
@@ -128,15 +128,15 @@ func (l *listModal) render(m *Model, inner, maxRows int) (string, []string, stri
 	for _, s := range l.lines[l.offset:end] {
 		rows = append(rows, m.st.text.Render(trunc(s, inner, m.g.ellipsis)))
 	}
-	footer := m.km.Hint(keymap.Modal, "accept", m.g.ascii) + " / " + m.km.Hint(keymap.Modal, "cancel", m.g.ascii) + " — закрыть"
+	footer := m.km.Hint(keymap.Modal, "accept", m.g.ascii) + "/" + m.km.Hint(keymap.Modal, "cancel", m.g.ascii) + " close"
 	if len(l.lines) > maxRows {
 		footer = m.km.Hint(keymap.Modal, "up", m.g.ascii) + " " + m.km.Hint(keymap.Modal, "down", m.g.ascii) +
-			fmt.Sprintf(" — прокрутка (%d–%d из %d)   ", l.offset+1, end, len(l.lines)) + footer
+			fmt.Sprintf(" scroll (%d-%d of %d)   ", l.offset+1, end, len(l.lines)) + footer
 	}
 	return l.title, rows, footer
 }
 
-// ---- ввод значения (переход к строке, N коммитов) ----
+// ---- value input (go to line, N commits) ----
 
 type inputModal struct {
 	title  string
@@ -170,12 +170,12 @@ func (im *inputModal) key(m *Model, msg tea.KeyPressMsg, action string) tea.Cmd 
 }
 
 func (im *inputModal) render(m *Model, inner, _ int) (string, []string, string) {
-	footer := m.km.Hint(keymap.Modal, "accept", m.g.ascii) + " — применить   " +
-		m.km.Hint(keymap.Modal, "cancel", m.g.ascii) + " — отмена"
+	footer := m.km.Hint(keymap.Modal, "accept", m.g.ascii) + " apply   " +
+		m.km.Hint(keymap.Modal, "cancel", m.g.ascii) + " cancel"
 	return im.title, []string{m.renderInput(&im.input, inner)}, footer
 }
 
-// ---- окно веток (BR-01, BR-08) ----
+// ---- branch window (BR-01, BR-08) ----
 
 type branchModal struct {
 	proj     int
@@ -238,7 +238,7 @@ func (b *branchModal) key(m *Model, msg tea.KeyPressMsg, action string) tea.Cmd 
 		br := b.all[b.matches[b.sel].Index]
 		m.closeModal()
 		if br.Current {
-			return m.setStatus("Уже на ветке "+sanitize.OneLine(br.Short), statusInfo)
+			return m.setStatus("Already on branch "+sanitize.OneLine(br.Short), statusInfo)
 		}
 		return m.switchTo(m.projects[b.proj], br)
 	}
@@ -247,19 +247,19 @@ func (b *branchModal) key(m *Model, msg tea.KeyPressMsg, action string) tea.Cmd 
 }
 
 func (b *branchModal) render(m *Model, inner, maxRows int) (string, []string, string) {
-	title := "Ветки: " + sanitize.OneLine(b.projName)
+	title := "Branches: " + sanitize.OneLine(b.projName)
 	rows := []string{
 		m.renderInput(&b.input, inner),
-		m.st.dim.Render(trunc("Удалённые ветки — по состоянию последнего fetch.", inner, m.g.ellipsis)),
+		m.st.dim.Render(trunc("Remote branches are as of the last fetch.", inner, m.g.ellipsis)),
 	}
 	listRows := maxRows - len(rows)
 	switch {
 	case b.loading:
-		rows = append(rows, m.st.dim.Render("Загрузка"+m.g.ellipsis))
+		rows = append(rows, m.st.dim.Render("Loading"+m.g.ellipsis))
 	case b.err != nil:
 		rows = append(rows, m.st.err.Render(trunc(sanitize.OneLine(b.err.Error()), inner, m.g.ellipsis)))
 	case len(b.matches) == 0:
-		rows = append(rows, m.st.dim.Render("Нет подходящих веток"))
+		rows = append(rows, m.st.dim.Render("No matching branches"))
 	default:
 		if b.sel < b.offset {
 			b.offset = b.sel
@@ -276,8 +276,8 @@ func (b *branchModal) render(m *Model, inner, maxRows int) (string, []string, st
 			rows = append(rows, m.branchRow(br, b.names[mt.Index], mt.Positions, selected, inner, nameW, now))
 		}
 	}
-	footer := m.km.Hint(keymap.Modal, "accept", m.g.ascii) + " — переключить   " +
-		m.km.Hint(keymap.Modal, "cancel", m.g.ascii) + " — закрыть   буквы — поиск"
+	footer := m.km.Hint(keymap.Modal, "accept", m.g.ascii) + " switch   " +
+		m.km.Hint(keymap.Modal, "cancel", m.g.ascii) + " close   type to search"
 	return title, rows, footer
 }
 
@@ -323,7 +323,7 @@ func (m *Model) branchRow(br git.Branch, name string, pos []int, selected bool, 
 	return b.String()
 }
 
-// age — возраст коммита: «5 мин», «3 ч», «2 дн», «4 нед», «6 мес», «2 г».
+// age is the commit age: "5 min", "3 h", "2 d", "4 wk", "6 mo", "2 yr".
 func age(now, t time.Time) string {
 	if t.IsZero() {
 		return ""
@@ -331,20 +331,20 @@ func age(now, t time.Time) string {
 	d := now.Sub(t)
 	switch {
 	case d < time.Hour:
-		return fmt.Sprintf("%d мин", max(int(d.Minutes()), 0))
+		return fmt.Sprintf("%d min", max(int(d.Minutes()), 0))
 	case d < 24*time.Hour:
-		return fmt.Sprintf("%d ч", int(d.Hours()))
+		return fmt.Sprintf("%d h", int(d.Hours()))
 	case d < 14*24*time.Hour:
-		return fmt.Sprintf("%d дн", int(d.Hours()/24))
+		return fmt.Sprintf("%d d", int(d.Hours()/24))
 	case d < 60*24*time.Hour:
-		return fmt.Sprintf("%d нед", int(d.Hours()/24/7))
+		return fmt.Sprintf("%d wk", int(d.Hours()/24/7))
 	case d < 365*24*time.Hour:
-		return fmt.Sprintf("%d мес", int(d.Hours()/24/30))
+		return fmt.Sprintf("%d mo", int(d.Hours()/24/30))
 	}
-	return fmt.Sprintf("%d г", int(d.Hours()/24/365))
+	return fmt.Sprintf("%d yr", int(d.Hours()/24/365))
 }
 
-// ---- справка (KEY-05) ----
+// ---- help (KEY-05) ----
 
 func (m *Model) helpModal() modal {
 	var lines []string
@@ -362,16 +362,16 @@ func (m *Model) helpModal() modal {
 		}
 		lines = append(lines, "")
 	}
-	section("Везде", keymap.Global)
-	section("Дерево файлов", keymap.Tree)
-	section("Просмотр файла", keymap.Viewer)
-	section("Окна", keymap.Modal)
+	section("Everywhere", keymap.Global)
+	section("File tree", keymap.Tree)
+	section("File viewer", keymap.Viewer)
+	section("Windows", keymap.Modal)
 	lines = append(lines,
-		"Поле ввода: Backspace, Ctrl+U — очистить, Ctrl+W — удалить слово.",
+		"Input field: Backspace, Ctrl+U clears, Ctrl+W deletes a word.",
 		"",
-		"Настройки: "+sanitize.OneLine(m.cfg.Path),
-		"Пример со значениями по умолчанию: rv --print-config",
-		"Клавиши переназначаются в [keys.<контекст>]; \"none\" снимает привязку.",
+		"Settings: "+sanitize.OneLine(m.cfg.Path),
+		"Sample with the default values: rv --print-config",
+		"Rebind keys in [keys.<context>]; \"none\" removes a binding.",
 	)
-	return newListModal("Справка rv", lines)
+	return newListModal("rv help", lines)
 }

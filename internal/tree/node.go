@@ -1,4 +1,4 @@
-// Пакет tree — дерево файлов проекта, раскрытие папок, курсор и фильтр
+// Package tree is the project file tree: expanded folders, cursor and filter
 // (TREE-01…07, FILT-01, FILT-04, FILT-07).
 package tree
 
@@ -10,19 +10,19 @@ import (
 	"strings"
 )
 
-// Node — папка или файл.
+// Node is a folder or a file.
 type Node struct {
 	Name      string
-	Path      string // относительно проекта, разделитель "/"; "" у корня
+	Path      string // relative to the project, "/" separator; "" for the root
 	Dir       bool
 	Submodule bool
-	// Pending — папка из первого кадра, содержимое которой ещё не пришло (TREE-05).
+	// Pending marks a folder from the first frame whose contents have not arrived yet (TREE-05).
 	Pending  bool
 	Children []*Node
 	Parent   *Node
 }
 
-// Build строит дерево из списка путей файлов.
+// Build builds a tree from a list of file paths.
 func Build(paths []string, submodules map[string]bool) *Node {
 	root := &Node{Dir: true}
 	dirs := map[string]*Node{"": root}
@@ -52,8 +52,8 @@ func Build(paths []string, submodules map[string]bool) *Node {
 	return root
 }
 
-// BuildTop читает только верхний уровень папки — для первого кадра (TREE-05).
-// Папки помечаются Pending. Имена из ignore и .git пропускаются.
+// BuildTop reads only the top level of a folder, for the first frame (TREE-05).
+// Folders are marked Pending. Names from ignore and .git are skipped.
 func BuildTop(dir string, ignore []string) *Node {
 	root := &Node{Dir: true}
 	entries, err := os.ReadDir(dir)
@@ -68,7 +68,7 @@ func BuildTop(dir string, ignore []string) *Node {
 		isDir := e.IsDir()
 		if e.Type()&fs.ModeSymlink != 0 {
 			if fi, err := os.Stat(filepath.Join(dir, e.Name())); err == nil && fi.IsDir() {
-				// Ссылка на папку: обход её не раскрывает, показываем как файл.
+				// A link to a folder: the walk does not follow it, so it is shown as a file.
 				isDir = false
 			}
 		}
@@ -88,8 +88,8 @@ func ignoreSet(ignore []string) map[string]bool {
 	return m
 }
 
-// Walk обходит папку вне git (TREE-01): каталоги из ignore пропускаются,
-// ссылки на папки не раскрываются, файлов не больше limit.
+// Walk walks a folder outside git (TREE-01): folders from ignore are skipped,
+// links to folders are not followed, at most limit files.
 func Walk(dir string, ignore []string, limit int) (paths []string, truncated bool, err error) {
 	skip := ignoreSet(ignore)
 	err = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
@@ -97,7 +97,7 @@ func Walk(dir string, ignore []string, limit int) (paths []string, truncated boo
 			if p == dir {
 				return err
 			}
-			return nil // нет прав на подпапку — пропускаем
+			return nil // no access to a subfolder: skip it
 		}
 		if p == dir {
 			return nil
@@ -128,7 +128,7 @@ func splitPath(p string) (dir, name string) {
 	return p[:i], p[i+1:]
 }
 
-// less: сначала папки, потом файлы; без учёта регистра (TREE-02).
+// less puts folders first, then files; case insensitive (TREE-02).
 func less(a, b *Node) bool {
 	if a.Dir != b.Dir {
 		return a.Dir
@@ -149,7 +149,7 @@ func sortTree(n *Node) {
 	}
 }
 
-// Find находит узел по пути.
+// Find finds a node by path.
 func (n *Node) Find(path string) *Node {
 	if path == "" {
 		return n

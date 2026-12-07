@@ -10,7 +10,7 @@ import (
 	"rv/internal/tree"
 )
 
-// walkLimit — сколько файлов обходить в папке вне git (TREE-01).
+// walkLimit is how many files to walk in a folder outside git (TREE-01).
 const walkLimit = 200000
 
 type loadState int
@@ -23,19 +23,19 @@ const (
 	stateError
 )
 
-// project — состояние одного открытого проекта.
+// project is the state of one open project.
 type project struct {
 	idx  int
 	dir  string
 	name string
-	repo *git.Repo // nil вне git
+	repo *git.Repo // nil outside git
 	run  git.Runner
 
 	head  git.Head
 	stamp git.Stamp
 
-	top        *tree.Node // первый кадр: только верхний уровень (TREE-05)
-	root       *tree.Node // полное дерево
+	top        *tree.Node // first frame: top level only (TREE-05)
+	root       *tree.Node // full tree
 	files      []string
 	fileSet    map[string]bool
 	subs       map[string]bool
@@ -48,7 +48,7 @@ type project struct {
 	statusSeq  int
 
 	recentState loadState
-	recent      []string // сырой список из git log
+	recent      []string // raw list from git log
 	recentErr   string
 	recentSeq   int
 
@@ -71,7 +71,7 @@ func newProject(i int, t Target, ignore []string) *project {
 
 func (p *project) isGit() bool { return p.repo != nil }
 
-// ---- сообщения фоновых команд ----
+// ---- messages from background commands ----
 
 type filesMsg struct {
 	proj, seq int
@@ -146,8 +146,8 @@ func (p *project) loadRecent(n int) tea.Cmd {
 	}
 }
 
-// readHead перечитывает HEAD из файла; если файл не читается напрямую
-// (reftable), возвращает команду, которая спросит git.
+// readHead rereads HEAD from the file; if the file cannot be read directly
+// (reftable), it returns a command that asks git.
 func (p *project) readHead() tea.Cmd {
 	if !p.isGit() {
 		return nil
@@ -164,7 +164,7 @@ func (p *project) readHead() tea.Cmd {
 	}
 }
 
-// existingRecent — файлы фильтра, которые сейчас есть в рабочей папке (FILT-02).
+// existingRecent returns the filter files that exist in the working tree now (FILT-02).
 func (p *project) existingRecent() []string {
 	var out []string
 	for _, f := range p.recent {
@@ -175,7 +175,7 @@ func (p *project) existingRecent() []string {
 	return out
 }
 
-// branchLabel — ветка или detached @ sha для показа.
+// branchLabel is the branch, or detached @ sha, for display.
 func (p *project) branchLabel() string {
 	switch {
 	case !p.isGit():

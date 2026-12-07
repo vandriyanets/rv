@@ -11,10 +11,10 @@ import (
 func TestSampleParsesToDefaults(t *testing.T) {
 	c, warns := Parse(Sample)
 	if len(warns) > 0 {
-		t.Fatalf("пример настроек даёт предупреждения: %q", warns)
+		t.Fatalf("sample config gives warnings: %q", warns)
 	}
 	if !reflect.DeepEqual(c, Default()) {
-		t.Errorf("пример не совпадает со значениями по умолчанию:\n%+v\n%+v", c, Default())
+		t.Errorf("sample does not match the defaults:\n%+v\n%+v", c, Default())
 	}
 }
 
@@ -39,11 +39,11 @@ path = "/srv/api"
 "x" = "none"
 `)
 	if len(warns) > 0 {
-		t.Fatalf("предупреждения: %q", warns)
+		t.Fatalf("warnings: %q", warns)
 	}
 	if c.Editor != "subl {file}:{line}" || c.Theme != "light" || c.Color != "256" || c.Glyphs != "ascii" ||
 		c.TabWidth != 8 || c.RecentCommits != 25 || c.HighlightMaxKB != 10 {
-		t.Errorf("значения не прочитаны: %+v", c)
+		t.Errorf("values not read: %+v", c)
 	}
 	if !reflect.DeepEqual(c.Ignore, []string{"node_modules"}) {
 		t.Errorf("ignore = %q", c.Ignore)
@@ -56,8 +56,8 @@ path = "/srv/api"
 	}
 }
 
-// Неверное значение — значение по умолчанию для этого пункта и предупреждение;
-// остальные пункты читаются (CFG-02).
+// An invalid value gives the default for that setting and a warning;
+// other settings are read (CFG-02).
 func TestParseBadValues(t *testing.T) {
 	c, warns := Parse(`
 theme = "solarized"
@@ -66,27 +66,27 @@ recent_commits = 0
 color = "truecolor"
 `)
 	if c.Theme != "dark" || c.TabWidth != 4 || c.RecentCommits != 10 {
-		t.Errorf("неверные значения не заменены: %+v", c)
+		t.Errorf("invalid values not replaced: %+v", c)
 	}
 	if c.Color != "truecolor" {
-		t.Errorf("верное значение потеряно: color = %q", c.Color)
+		t.Errorf("valid value lost: color = %q", c.Color)
 	}
 	if len(warns) != 3 {
-		t.Errorf("предупреждений %d, want 3: %q", len(warns), warns)
+		t.Errorf("%d warnings, want 3: %q", len(warns), warns)
 	}
 }
 
 func TestParseBrokenTOML(t *testing.T) {
 	c, warns := Parse("theme = \"light\"\nthis is not toml\n")
 	if !reflect.DeepEqual(c, Default()) {
-		t.Errorf("при битом TOML не все значения по умолчанию: %+v", c)
+		t.Errorf("invalid TOML did not give all defaults: %+v", c)
 	}
 	if len(warns) != 1 || !strings.Contains(warns[0], "TOML") {
-		t.Errorf("предупреждения: %q", warns)
+		t.Errorf("warnings: %q", warns)
 	}
 }
 
-// Неизвестный ключ — предупреждение; ключ верхнего уровня после таблицы — с подсказкой (CFG-03).
+// An unknown key gives a warning; a top-level key after a table gets a hint (CFG-03).
 func TestParseUnknownKeys(t *testing.T) {
 	_, warns := Parse(`
 colour = "auto"
@@ -95,14 +95,14 @@ theme = "light"
 foo = 1
 `)
 	joined := strings.Join(warns, "\n")
-	for _, want := range []string{"colour: неизвестный ключ", "viewer.theme: неизвестный ключ; ключи верхнего уровня", "viewer.foo: неизвестный ключ"} {
+	for _, want := range []string{"colour: unknown key", "viewer.theme: unknown key; top-level keys", "viewer.foo: unknown key"} {
 		if !strings.Contains(joined, want) {
-			t.Errorf("нет предупреждения %q в %q", want, warns)
+			t.Errorf("no warning %q in %q", want, warns)
 		}
 	}
 }
 
-// Ключи следующих этапов принимаются молча (CFG-03).
+// Keys of later stages are accepted silently (CFG-03).
 func TestParseFutureKeysSilently(t *testing.T) {
 	_, warns := Parse(`
 roots = ["~/code"]
@@ -125,7 +125,7 @@ remote = "z"
 pr_ref = "w"
 `)
 	if len(warns) > 0 {
-		t.Errorf("предупреждения для ключей будущих этапов: %q", warns)
+		t.Errorf("warnings for keys of later stages: %q", warns)
 	}
 }
 
@@ -133,15 +133,15 @@ func TestLoad(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", dir)
 
-	// Нет файла — без предупреждений.
+	// No file: no warnings.
 	c, warns := Load("")
 	if len(warns) > 0 || c.Path != filepath.Join(dir, "rv", "config.toml") {
-		t.Errorf("нет файла: %q, path %s", warns, c.Path)
+		t.Errorf("no file: %q, path %s", warns, c.Path)
 	}
 
-	// Явный --config с несуществующим файлом — предупреждение.
+	// An explicit --config with a missing file gives a warning.
 	if _, warns := Load(filepath.Join(dir, "missing.toml")); len(warns) != 1 {
-		t.Errorf("явный путь без файла: %q", warns)
+		t.Errorf("explicit path without a file: %q", warns)
 	}
 
 	path := filepath.Join(dir, "rv", "config.toml")
@@ -149,7 +149,7 @@ func TestLoad(t *testing.T) {
 	os.WriteFile(path, []byte("theme = \"light\"\nbogus = 1\n"), 0o644)
 	c, warns = Load("")
 	if c.Theme != "light" || len(warns) != 1 || !strings.HasPrefix(warns[0], "config.toml: ") {
-		t.Errorf("загрузка: theme=%s warns=%q", c.Theme, warns)
+		t.Errorf("load: theme=%s warns=%q", c.Theme, warns)
 	}
 }
 

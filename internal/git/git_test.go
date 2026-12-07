@@ -46,7 +46,7 @@ func TestCheckRejectsDangerousCommands(t *testing.T) {
 	}
 	for _, args := range bad {
 		if _, err := Check(args); err == nil {
-			t.Errorf("Check(%q): команда пропущена", args)
+			t.Errorf("Check(%q): command let through", args)
 		}
 	}
 }
@@ -71,13 +71,13 @@ func TestCheckAllowsWhitelist(t *testing.T) {
 	}
 }
 
-// Пакет отклоняет команду до запуска: процесс git не стартует.
+// The package rejects the command before running it: no git process starts.
 func TestRunRejectsBeforeExec(t *testing.T) {
 	r := Runner{Dir: "/nonexistent-dir-for-rv-test"}
 	_, err := r.Run(ctx, "reset", "--hard")
 	var na *NotAllowedError
 	if !errors.As(err, &na) {
-		t.Fatalf("ошибка %v, want NotAllowedError", err)
+		t.Fatalf("error %v, want NotAllowedError", err)
 	}
 }
 
@@ -86,12 +86,12 @@ func TestEnviron(t *testing.T) {
 	joined := strings.Join(env, "\n")
 	for _, want := range []string{"HOME=/h", "PATH=/bin", "GIT_TERMINAL_PROMPT=0", "GIT_OPTIONAL_LOCKS=0", "LC_ALL=C"} {
 		if !strings.Contains(joined, want) {
-			t.Errorf("в окружении нет %s", want)
+			t.Errorf("environment has no %s", want)
 		}
 	}
 	for _, bad := range []string{"GIT_DIR=/x", "LC_ALL=ru_RU.UTF-8"} {
 		if strings.Contains(joined, bad) {
-			t.Errorf("в окружении осталось %s", bad)
+			t.Errorf("environment still has %s", bad)
 		}
 	}
 }
@@ -102,7 +102,7 @@ func TestDiscoverAndHead(t *testing.T) {
 
 	r, ok := Discover(filepath.Join(repo.Dir, "sub", "dir"))
 	if !ok {
-		t.Fatal("репозиторий не найден из подпапки")
+		t.Fatal("repository not found from a subfolder")
 	}
 	if r.Root != repo.Dir {
 		t.Errorf("Root = %s, want %s", r.Root, repo.Dir)
@@ -128,21 +128,21 @@ func TestDiscoverWorktree(t *testing.T) {
 
 	r, ok := Discover(wt)
 	if !ok {
-		t.Fatal("worktree не найден")
+		t.Fatal("worktree not found")
 	}
 	if r.Root != wt || r.CommonDir != filepath.Join(repo.Dir, ".git") {
 		t.Errorf("Repo = %+v", r)
 	}
 	h, _ := r.ReadHead()
 	if h.Branch != "side" {
-		t.Errorf("ветка worktree = %+v", h)
+		t.Errorf("worktree branch = %+v", h)
 	}
 }
 
 func TestDiscoverOutsideGit(t *testing.T) {
 	if _, ok := Discover(t.TempDir()); ok {
-		// Временная папка может лежать внутри чужого репозитория — тогда тест не о чем.
-		t.Skip("временная папка внутри git-репозитория")
+		// The temp folder may be inside another repository; then the test is moot.
+		t.Skip("temp folder is inside a git repository")
 	}
 }
 
@@ -154,7 +154,7 @@ func TestStampSeesNewCommit(t *testing.T) {
 	repo.CommitFiles("two", map[string]string{"a": "2"})
 	after := r.Stamp()
 	if !after.HeadChanged(before) {
-		t.Error("новый коммит в текущей ветке не виден по отпечатку")
+		t.Error("new commit on the current branch not visible in the stamp")
 	}
 }
 
@@ -187,13 +187,13 @@ func TestStatusAndListFiles(t *testing.T) {
 		t.Errorf("Tracked = %d, want 4", f.Tracked)
 	}
 
-	// Проект в подпапке: пути относительно неё (RUN-08).
+	// Project in a subfolder: paths relative to it (RUN-08).
 	sub, err := Runner{Dir: filepath.Join(repo.Dir, "dir")}.ListFiles(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if want := []string{"b.go"}; !reflect.DeepEqual(sub.Paths, want) {
-		t.Errorf("ListFiles в подпапке = %q, want %q", sub.Paths, want)
+		t.Errorf("ListFiles in subfolder = %q, want %q", sub.Paths, want)
 	}
 }
 
@@ -217,20 +217,20 @@ func TestBranches(t *testing.T) {
 	for _, b := range bs {
 		names = append(names, b.Name())
 		if b.Name() == "local-only" && !b.Current {
-			t.Error("текущая ветка не отмечена")
+			t.Error("current branch not marked")
 		}
 	}
-	// main есть локально — origin/main скрыт (BR-02); свежие первыми.
+	// main exists locally, so origin/main is hidden (BR-02); newest first.
 	want := []string{"local-only", "origin/fresh", "main", "origin/feature"}
 	if !reflect.DeepEqual(names, want) {
-		t.Errorf("ветки %q, want %q", names, want)
+		t.Errorf("branches %q, want %q", names, want)
 	}
 	if bs[0].Subject != "local work" {
-		t.Errorf("тема = %q", bs[0].Subject)
+		t.Errorf("subject = %q", bs[0].Subject)
 	}
 }
 
-// Грязное дерево: переключение отклонено, файл не тронут (BR-03, BR-04, NFR-09).
+// Dirty tree: switch refused, file untouched (BR-03, BR-04, NFR-09).
 func TestSwitchRefusesDirtyTree(t *testing.T) {
 	repo := testgit.New(t)
 	repo.CommitFiles("init", map[string]string{"a.go": "main version"})
@@ -240,20 +240,20 @@ func TestSwitchRefusesDirtyTree(t *testing.T) {
 	err := Runner{Dir: repo.Dir}.Switch(ctx, Branch{Short: "other"})
 	var de *DirtyError
 	if !errors.As(err, &de) {
-		t.Fatalf("ошибка %v, want DirtyError", err)
+		t.Fatalf("error %v, want DirtyError", err)
 	}
 	if !reflect.DeepEqual(de.Files, []string{"a.go"}) {
-		t.Errorf("файлы в отказе: %q", de.Files)
+		t.Errorf("files in refusal: %q", de.Files)
 	}
 	if got := repo.Read("a.go"); got != "my local edit" {
-		t.Errorf("файл изменён: %q", got)
+		t.Errorf("file changed: %q", got)
 	}
 	if h, _ := (&Repo{GitDir: filepath.Join(repo.Dir, ".git")}).ReadHead(); h.Branch != "main" {
-		t.Errorf("ветка сменилась: %+v", h)
+		t.Errorf("branch changed: %+v", h)
 	}
 }
 
-// Неотслеживаемый файл не мешает переключению.
+// An untracked file does not block a switch.
 func TestSwitchIgnoresUntracked(t *testing.T) {
 	repo := testgit.New(t)
 	repo.CommitFiles("init", map[string]string{"a.go": "a"})
@@ -264,14 +264,14 @@ func TestSwitchIgnoresUntracked(t *testing.T) {
 		t.Fatal(err)
 	}
 	if h, _ := (&Repo{GitDir: filepath.Join(repo.Dir, ".git")}).ReadHead(); h.Branch != "other" {
-		t.Errorf("ветка = %+v", h)
+		t.Errorf("branch = %+v", h)
 	}
 	if repo.Read("notes.txt") != "untracked" {
-		t.Error("неотслеживаемый файл изменён")
+		t.Error("untracked file changed")
 	}
 }
 
-// Удалённая ветка без локальной переключается с созданием отслеживающей.
+// A remote branch without a local one is switched to with a tracking branch.
 func TestSwitchRemoteCreatesTracking(t *testing.T) {
 	origin := testgit.New(t)
 	origin.CommitFiles("init", map[string]string{"a": "1"})
@@ -288,7 +288,7 @@ func TestSwitchRemoteCreatesTracking(t *testing.T) {
 	}
 }
 
-// Отказ самого git показывается его сообщением (BR-05).
+// A refusal by git itself is shown with its message (BR-05).
 func TestSwitchGitRefusal(t *testing.T) {
 	repo := testgit.New(t)
 	repo.CommitFiles("init", map[string]string{"a": "1"})
@@ -300,10 +300,10 @@ func TestSwitchGitRefusal(t *testing.T) {
 	err := Runner{Dir: repo.Dir}.Switch(ctx, Branch{Short: "other"})
 	var gerr *Error
 	if !errors.As(err, &gerr) || !strings.Contains(gerr.Message(), "x.txt") {
-		t.Fatalf("ошибка %v, want сообщение git про x.txt", err)
+		t.Fatalf("error %v, want a git message about x.txt", err)
 	}
 	if repo.Read("x.txt") != "untracked here" {
-		t.Error("неотслеживаемый файл перезаписан")
+		t.Error("untracked file overwritten")
 	}
 }
 
@@ -321,7 +321,7 @@ func TestRecentFiles(t *testing.T) {
 	repo.CommitFiles("c4", map[string]string{"sub/four.go": "4"})
 
 	run := Runner{Dir: repo.Dir}
-	// N=2: c4 и side work (merge пропущен).
+	// N=2: c4 and side work (the merge is skipped).
 	got, err := run.RecentFiles(ctx, 2)
 	if err != nil {
 		t.Fatal(err)
@@ -329,15 +329,15 @@ func TestRecentFiles(t *testing.T) {
 	if want := []string{"sub/four.go", "side.go"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("N=2: %q, want %q", got, want)
 	}
-	// N=3: переименование даёт удалённый и новый путь; удалённый отсеет вызывающий код.
+	// N=3: a rename gives the deleted and the new path; the caller drops the deleted one.
 	got, _ = run.RecentFiles(ctx, 3)
 	if want := []string{"sub/four.go", "side.go", "rename_me.go", "renamed.go"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("N=3: %q, want %q", got, want)
 	}
-	// Подпапка: пути относительно неё, считаются только коммиты, её затронувшие.
+	// Subfolder: paths relative to it, only commits that touched it count.
 	got, _ = Runner{Dir: filepath.Join(repo.Dir, "sub")}.RecentFiles(ctx, 2)
 	if want := []string{"four.go", "two.go"}; !reflect.DeepEqual(got, want) {
-		t.Errorf("подпапка: %q, want %q", got, want)
+		t.Errorf("subfolder: %q, want %q", got, want)
 	}
 }
 
@@ -345,11 +345,11 @@ func TestHasCommits(t *testing.T) {
 	repo := testgit.New(t)
 	run := Runner{Dir: repo.Dir}
 	if ok, err := run.HasCommits(ctx); ok || err != nil {
-		t.Errorf("пустой репозиторий: %v, %v", ok, err)
+		t.Errorf("empty repository: %v, %v", ok, err)
 	}
 	repo.Commit("first")
 	if ok, err := run.HasCommits(ctx); !ok || err != nil {
-		t.Errorf("после коммита: %v, %v", ok, err)
+		t.Errorf("after commit: %v, %v", ok, err)
 	}
 }
 
@@ -360,9 +360,9 @@ func TestVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !VersionOK(v) {
-		t.Errorf("версия git %v ниже %v", v, MinVersion)
+		t.Errorf("git version %v is below %v", v, MinVersion)
 	}
 	if p, _ := parseVersion("git version 2.22.5"); VersionOK(p) {
-		t.Error("2.22 принята")
+		t.Error("2.22 accepted")
 	}
 }

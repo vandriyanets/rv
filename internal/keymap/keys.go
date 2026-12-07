@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 )
 
-// named — названия особых клавиш (как их пишет Bubble Tea v2) и их синонимы.
+// named holds the names of special keys (as Bubble Tea v2 writes them) and their synonyms.
 var named = map[string]string{
 	"up": "up", "down": "down", "left": "left", "right": "right",
 	"pgup": "pgup", "pageup": "pgup", "pgdown": "pgdown", "pgdn": "pgdown", "pagedown": "pgdown",
@@ -23,16 +23,16 @@ func init() {
 	}
 }
 
-// Normalize приводит запись клавиши из конфига к виду, в котором её
-// присылает Bubble Tea v2 (KeyPressMsg.String): модификаторы в порядке
-// ctrl, alt, shift; shift+буква — заглавная буква.
+// Normalize turns a key from the config into the form Bubble Tea v2 sends
+// (KeyPressMsg.String): modifiers in the order ctrl, alt, shift; shift+letter
+// is an uppercase letter.
 func Normalize(s string) (string, error) {
 	if s == " " {
 		return "space", nil
 	}
 	s = strings.TrimSpace(s)
 	if s == "" {
-		return "", fmt.Errorf("пустая запись клавиши")
+		return "", fmt.Errorf("empty key")
 	}
 	var parts []string
 	if strings.HasSuffix(s, "++") {
@@ -54,7 +54,7 @@ func Normalize(s string) (string, error) {
 		case "shift":
 			shift = true
 		default:
-			return "", fmt.Errorf("неизвестный модификатор %q в %q", m, s)
+			return "", fmt.Errorf("unknown modifier %q in %q", m, s)
 		}
 	}
 
@@ -63,23 +63,23 @@ func Normalize(s string) (string, error) {
 	} else if utf8.RuneCountInString(base) == 1 {
 		r, _ := utf8.DecodeRuneInString(base)
 		if !unicode.IsPrint(r) {
-			return "", fmt.Errorf("неразборчивая клавиша %q", s)
+			return "", fmt.Errorf("unreadable key %q", s)
 		}
 		switch {
 		case unicode.IsLetter(r) && (ctrl || alt):
-			// Ctrl+B и Ctrl+b — одно и то же; Alt+B — это alt+shift+b.
+			// Ctrl+B and Ctrl+b are the same; Alt+B is alt+shift+b.
 			if unicode.IsUpper(r) && !ctrl {
 				shift = true
 			}
 			base = string(unicode.ToLower(r))
 		case unicode.IsLetter(r) && shift:
-			// shift+w терминал присылает как «W».
+			// The terminal sends shift+w as "W".
 			base, shift = string(unicode.ToUpper(r)), false
 		case shift && !ctrl && !alt:
-			return "", fmt.Errorf("%q: пишите сам символ, например \"?\" вместо \"shift+/\"", s)
+			return "", fmt.Errorf("%q: write the character itself, for example \"?\" instead of \"shift+/\"", s)
 		}
 	} else {
-		return "", fmt.Errorf("неразборчивая клавиша %q", s)
+		return "", fmt.Errorf("unreadable key %q", s)
 	}
 
 	var b strings.Builder
@@ -96,29 +96,29 @@ func Normalize(s string) (string, error) {
 	return b.String(), nil
 }
 
-// unreliable — сочетания, которые терминал не различает или перехватывает (KEY-06).
+// unreliable lists keys that the terminal cannot tell apart or intercepts (KEY-06).
 func unreliable(k string) string {
 	switch k {
 	case "ctrl+i":
-		return "Ctrl+I неотличимо от Tab"
+		return "Ctrl+I cannot be told apart from Tab"
 	case "ctrl+m":
-		return "Ctrl+M неотличимо от Enter"
+		return "Ctrl+M cannot be told apart from Enter"
 	case "ctrl+h":
-		return "Ctrl+H неотличимо от Backspace"
+		return "Ctrl+H cannot be told apart from Backspace"
 	case "ctrl+[":
-		return "Ctrl+[ неотличимо от Esc"
+		return "Ctrl+[ cannot be told apart from Esc"
 	case "ctrl+j":
-		return "Ctrl+J неотличимо от перевода строки"
+		return "Ctrl+J cannot be told apart from a line feed"
 	case "ctrl+b", "ctrl+a":
-		return "это префикс tmux или screen"
+		return "it is the tmux or screen prefix"
 	case "ctrl+z":
-		return "Ctrl+Z приостанавливает программу"
+		return "Ctrl+Z suspends the program"
 	}
 	if rest, ok := strings.CutPrefix(k, "ctrl+shift+"); ok && len(rest) == 1 && isLetter(rest) {
-		return "Ctrl+Shift+буква неотличимо от Ctrl+буквы"
+		return "Ctrl+Shift+letter cannot be told apart from Ctrl+letter"
 	}
 	if rest, ok := strings.CutPrefix(k, "ctrl+"); ok && utf8.RuneCountInString(rest) == 1 && !isLetter(rest) {
-		return "Ctrl+цифра и Ctrl+знак терминал передаёт ненадёжно"
+		return "terminals pass Ctrl+digit and Ctrl+symbol unreliably"
 	}
 	return ""
 }
@@ -128,7 +128,7 @@ func isLetter(s string) bool {
 	return r < utf8.RuneSelf && unicode.IsLetter(r)
 }
 
-// wtReserved — сочетания, занятые Windows Terminal по умолчанию (KEY-07).
+// wtReserved lists keys taken by Windows Terminal by default (KEY-07).
 var wtReserved = func() map[string]bool {
 	m := map[string]bool{}
 	add := func(keys ...string) {
@@ -155,7 +155,7 @@ var wtReserved = func() map[string]bool {
 	return m
 }()
 
-// Display — запись клавиши для справки и нижней строки: Ctrl+Q, Alt+B, ↑.
+// Display is the key label for help and the bottom bar: Ctrl+Q, Alt+B, ↑.
 func Display(k string, ascii bool) string {
 	arrows := map[string]string{"up": "↑", "down": "↓", "left": "←", "right": "→"}
 	if ascii {

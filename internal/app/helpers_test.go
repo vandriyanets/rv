@@ -15,25 +15,25 @@ import (
 	"rv/internal/testgit"
 )
 
-var update = flag.Bool("update", false, "перезаписать golden-файлы")
+var update = flag.Bool("update", false, "rewrite golden files")
 
-// demoRepo — репозиторий для тестов экрана: несколько коммитов, ветки, длинная строка.
+// demoRepo is a repository for screen tests: several commits, branches, a long line.
 func demoRepo(t *testing.T) *testgit.Repo {
 	t.Helper()
 	r := testgit.New(t)
-	r.CommitFiles("Начальная структура", map[string]string{
+	r.CommitFiles("Initial layout", map[string]string{
 		"go.mod":                   "module demo\n\ngo 1.27\n",
-		"README.md":                "# demo\n\nПример проекта для тестов rv.\n",
-		"internal/util/strings.go": "package util\n\n// Upper переводит строку в верхний регистр.\nfunc Upper(s string) string { return s }\n",
-		"docs/guide.md":            "# Руководство\n",
+		"README.md":                "# demo\n\nSample project for rv tests.\n",
+		"internal/util/strings.go": "package util\n\n// Upper converts a string to upper case.\nfunc Upper(s string) string { return s }\n",
+		"docs/guide.md":            "# Guide\n",
 	})
-	r.CommitFiles("Добавить main", map[string]string{
+	r.CommitFiles("Add main", map[string]string{
 		"main.go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\t// " +
-			strings.Repeat("очень длинный комментарий ", 8) + "\n\tfmt.Println(\"привет\", 42)\n}\n",
+			strings.Repeat("a very long comment that wraps ", 7) + "\n\tfmt.Println(\"γειά 世界\", 42)\n}\n",
 	})
 	r.Git("branch", "feature/login")
-	r.CommitFiles("Обновить util", map[string]string{
-		"internal/util/strings.go": "package util\n\nimport \"strings\"\n\n// Upper переводит строку в верхний регистр.\nfunc Upper(s string) string { return strings.ToUpper(s) }\n",
+	r.CommitFiles("Update util", map[string]string{
+		"internal/util/strings.go": "package util\n\nimport \"strings\"\n\n// Upper converts a string to upper case.\nfunc Upper(s string) string { return strings.ToUpper(s) }\n",
 	})
 	r.Git("branch", "release/1.0")
 	return r
@@ -55,7 +55,7 @@ func testModel(t *testing.T, dir string, cfgText string) *Model {
 	return m
 }
 
-// drain выполняет команды синхронно и передаёт результаты в Update.
+// drain runs commands synchronously and passes the results to Update.
 func drain(m *Model, cmd tea.Cmd) {
 	if cmd == nil {
 		return
@@ -74,7 +74,7 @@ func drain(m *Model, cmd tea.Cmd) {
 	}
 }
 
-// press нажимает клавиши по их записи в Bubble Tea: "alt+b", "enter", "w".
+// press presses keys as Bubble Tea writes them: "alt+b", "enter", "w".
 func press(m *Model, keys ...string) {
 	for _, k := range keys {
 		drain(m, m.handleKey(keyMsg(k)))
@@ -117,14 +117,14 @@ func keyMsg(k string) tea.KeyPressMsg {
 	return msg
 }
 
-// typeText вводит текст в поле окна.
+// typeText types text into the window field.
 func typeText(m *Model, s string) {
 	for _, r := range s {
 		drain(m, m.handleKey(tea.KeyPressMsg{Code: r, Text: string(r)}))
 	}
 }
 
-// screen — кадр без управляющих последовательностей, с обрезанными хвостовыми пробелами.
+// screen is the frame without escape sequences, with trailing spaces trimmed.
 func screen(m *Model) string {
 	lines := strings.Split(ansi.Strip(m.Render()), "\n")
 	for i, l := range lines {
@@ -145,9 +145,9 @@ func golden(t *testing.T, name, got string) {
 	}
 	want, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("нет golden-файла %s (запустите go test ./internal/app -update): %v", path, err)
+		t.Fatalf("no golden file %s (run go test ./internal/app -update): %v", path, err)
 	}
 	if string(want) != got {
-		t.Errorf("кадр %s отличается от golden.\n--- получено:\n%s\n--- ожидалось:\n%s", name, got, want)
+		t.Errorf("frame %s differs from golden.\n--- got:\n%s\n--- want:\n%s", name, got, want)
 	}
 }

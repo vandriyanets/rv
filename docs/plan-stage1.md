@@ -1,63 +1,64 @@
-# План этапа 1 — просмотрщик, ветки, фильтр N коммитов
+# Stage 1 plan: viewer, branches, last N commits filter
 
-Порядок из раздела 12 ТЗ: сначала пакеты без UI, затем модель и окна. Обычно после каждой задачи Claude прогоняет проверки и отчитывается (DEV-04), пользователь коммитит, и только потом начинается следующая задача.
+Order from spec section 12: packages without UI first, then the model and windows. Normally Claude runs the checks and reports after each task (DEV-04), the user commits, and only then the next task starts.
 
-Задачи 2–15 по просьбе пользователя сделаны одним проходом без остановок, с общим отчётом. Сообщения коммитов предложены по задачам, чтобы историю можно было разложить так же.
+At the user's request, tasks 2–15 were done in one pass without stops, with one report. Commit messages are proposed per task, so the history can be split the same way.
 
-| # | Задача | Требования | Тесты | Статус |
+| # | Task | Requirements | Tests | Status |
 |---|---|---|---|---|
-| 1 | Каркас: `go.mod`, `cmd/rv` с разбором флагов, `CLAUDE.md`, `.claude/settings.json`, `.gitignore`, ТЗ в `docs/`, этот план | RUN-06, RUN-07, DEV-06 | Разбор флагов: все флаги, `--config=x` и `--config x`, неизвестный флаг с подсказкой, флаги после путей, `--`; проверка терминала | готово |
-| 2 | Санитайзер вывода `internal/sanitize` | SEC-01, VIEW-06 | ESC, OSC, C1 и DEL заменяются на `�`; табуляция, кириллица и CJK сохраняются; CRLF, BOM, неверный UTF-8 | готово |
-| 3 | Пакет git: запуск через exec, окружение, таймаут, белый список; хелперы `internal/testgit` | GIT-01…03, раздел 6, SEC-02, SEC-03 | Отклоняются `reset`, `stash`, `checkout --`, `--force` до запуска; окружение; таймаут; текст ошибки git | готово |
-| 4 | Состояние репозитория: поиск корня, HEAD без git (в том числе `.git`-файл), проект в подпапке, грязное дерево, список файлов | GIT-04, RUN-08, TREE-01 (git) | Временные репозитории: обычный, worktree, detached, пустой, подпапка | готово |
-| 5 | Ветки и переключение | BR-01…05, BR-08 | Сортировка по дате; удалённая с локальной парой скрыта; грязное дерево — отказ без изменений; неотслеживаемый файл не мешает; `--track` | готово |
-| 6 | Файлы из N последних коммитов | FILT-02, FILT-05 | N=2 — ровно файлы двух не-merge коммитов; удалённые пропущены; переименованный — новый путь; подпапка; пустой репозиторий | готово |
-| 7 | Конфиг и `--print-config` | CFG-01…05, раздел 8, RUN-04 (алиасы) | Нет файла; битый TOML; неверное значение; неизвестный ключ; ключи будущих этапов молча; вывод `--print-config` разбирается без предупреждений | готово |
-| 8 | Раскладка клавиш | KEY-01…04, KEY-06…09, раздел 9 | Разбор записей; контексты; `"none"`; ненадёжные сочетания и занятые Windows Terminal; дубли; W/A/S/D при Caps Lock | готово |
-| 9 | Дерево файлов | TREE-01 (вне git), TREE-02…07, FILT-01, FILT-04, FILT-07, FILT-08 | Сортировка; навигация; раскрытие; перестроение с сохранением раскрытия и курсора; фильтр вкл/выкл; лимит 200 000 | готово |
-| 10 | Документ и просмотр: загрузка, перенос, курсор, прокрутка | VIEW-03…07 | Перенос и прокрутка длинной строки; табы; CJK; бинарный файл; пороги размеров | готово |
-| 11 | Подсветка, темы, цвет, символы интерфейса | VIEW-01, UI-05, ENV-05, ENV-06 | Язык по имени и shebang; выбор truecolor/256; `glyphs = "ascii"` | готово |
-| 12 | Модель Bubble Tea: экран, панели, фокус, строки, запуск, `--startup-trace` | RUN-01…05, RUN-09, UI-01…04, UI-06, TREE-05, VIEW-02, VIEW-10, KEY-08, NFR-01, NFR-02 | Golden: пустой просмотр, открытый файл с переносом; окно меньше 80×24 | готово |
-| 13 | Окна: ветки, отказ, справка, переход к строке, ввод N, предупреждения конфига | BR-01, BR-04, BR-06, FILT-03, FILT-06, KEY-05, CFG-04, ENV-07, VIEW-07 | Golden: окно веток, окно отказа, справка, дерево с фильтром | готово |
-| 14 | Опрос изменений, внешний редактор, предупреждение про `/mnt` | ENV-02…04, ENV-08, VIEW-08, VIEW-09, BR-07 | Файл изменён и удалён на диске; HEAD изменён извне; шаблон редактора с пробелами в пути | готово |
-| 15 | Приёмка этапа | ENV-01, NFR-03…05, NFR-08…12, раздел 10 | Бенчмарки; замер старта; ручной чек-лист в Windows Terminal | готово, кроме ручной проверки в Windows Terminal |
+| 1 | Scaffold: `go.mod`, `cmd/rv` with flag parsing, `CLAUDE.md`, `.claude/settings.json`, `.gitignore`, the spec in `docs/`, this plan | RUN-06, RUN-07, DEV-06 | Flag parsing: all flags, `--config=x` and `--config x`, unknown flag with a hint, flags after paths, `--`; terminal check | done |
+| 2 | Output sanitizer `internal/sanitize` | SEC-01, VIEW-06 | ESC, OSC, C1 and DEL are replaced with `�`; tabs, non-Latin text and CJK are kept; CRLF, BOM, invalid UTF-8 | done |
+| 3 | git package: running through exec, environment, timeout, allowlist; `internal/testgit` helpers | GIT-01…03, section 6, SEC-02, SEC-03 | `reset`, `stash`, `checkout --`, `--force` are rejected before running; environment; timeout; git error text | done |
+| 4 | Repository state: finding the root, HEAD without git (including the `.git` file), project in a subfolder, dirty tree, file list | GIT-04, RUN-08, TREE-01 (git) | Temporary repositories: plain, worktree, detached, empty, subfolder | done |
+| 5 | Branches and switching | BR-01…05, BR-08 | Sorting by date; a remote branch with a local pair is hidden; dirty tree gives a refusal without changes; an untracked file does not block; `--track` | done |
+| 6 | Files from the last N commits | FILT-02, FILT-05 | N=2 gives exactly the files of two non-merge commits; deleted ones skipped; a renamed file has the new path; subfolder; empty repository | done |
+| 7 | Config and `--print-config` | CFG-01…05, section 8, RUN-04 (aliases) | No file; broken TOML; invalid value; unknown key; keys of later stages silently; `--print-config` output parses without warnings | done |
+| 8 | Key layout | KEY-01…04, KEY-06…09, section 9 | Parsing entries; contexts; `"none"`; unreliable keys and keys taken by Windows Terminal; duplicates; W/A/S/D with Caps Lock | done |
+| 9 | File tree | TREE-01 (outside git), TREE-02…07, FILT-01, FILT-04, FILT-07, FILT-08 | Sorting; navigation; expansion; rebuild keeping expansion and the cursor; filter on/off; 200,000 limit | done |
+| 10 | Document and viewer: loading, wrapping, cursor, scrolling | VIEW-03…07 | Wrapping and scrolling a long line; tabs; CJK; binary file; size thresholds | done |
+| 11 | Highlighting, themes, color, UI symbols | VIEW-01, UI-05, ENV-05, ENV-06 | Language by name and shebang; truecolor/256 choice; `glyphs = "ascii"` | done |
+| 12 | Bubble Tea model: screen, panels, focus, bars, startup, `--startup-trace` | RUN-01…05, RUN-09, UI-01…04, UI-06, TREE-05, VIEW-02, VIEW-10, KEY-08, NFR-01, NFR-02 | Golden: empty viewer, open file with wrapping; window smaller than 80×24 | done |
+| 13 | Windows: branches, refusal, help, go to line, entering N, config warnings | BR-01, BR-04, BR-06, FILT-03, FILT-06, KEY-05, CFG-04, ENV-07, VIEW-07 | Golden: branch window, refusal window, help, filtered tree | done |
+| 14 | Change polling, external editor, `/mnt` warning | ENV-02…04, ENV-08, VIEW-08, VIEW-09, BR-07 | File changed and deleted on disk; HEAD changed outside; editor template with spaces in the path | done |
+| 15 | Stage acceptance | ENV-01, NFR-03…05, NFR-08…12, section 10 | Benchmarks; startup measurement; manual checklist in Windows Terminal | done, except the manual check in Windows Terminal |
 
-## Вопросы, которые нужно решить до задачи
+## Questions to settle before a task
 
-Все предложения приняты и внесены в ТЗ (требования указаны в последней колонке).
+All proposals were accepted and written into the spec (the requirements are in the last column).
 
-| До задачи | Вопрос | Предложение | Решение |
+| Before task | Question | Proposal | Decision |
 |---|---|---|---|
-| 2 | Показывать ли управляющие символы направления текста (U+202A–202E, U+2066–2069)? Через них код может читаться не так, как выполняется. | Заменять на видимый знак, как остальные управляющие. | принято, SEC-01 |
-| 3 | `GIT_SSH_COMMAND` перекрывает `core.sshCommand` пользователя (в WSL часто `ssh.exe`). На этапе 1 сети нет, но окружение задаётся сразу. | Не задавать `GIT_SSH_COMMAND`; запускать git без управляющего терминала (`setsid`, stdin из `/dev/null`). | принято, GIT-02 |
-| 3 | Таймаут и выход во время `git switch`: прерванный switch оставит дерево наполовину переключённым. | Таймаут — только для чтения; меняющие команды не прерываются, при выходе rv их дожидается. | принято, GIT-03 |
-| 6 | В подпапке `git log -n N --relative` считает коммиты всего репозитория. | Считать только коммиты, затронувшие подпапку (`-- .`). | принято, FILT-02 |
-| 9, 12 | Первый кадр читает папку напрямую: игнорируемые папки (`node_modules`) мелькают до прихода списка git. | Для первого кадра применять `ignore` из конфига. | принято, TREE-05 |
-| 14 | BR-07 смотрит только `.git/HEAD`, а новый коммит в текущей ветке его не меняет: фильтр N коммитов устареет. | Следить ещё за `.git/logs/HEAD` и сравнивать `rev-parse HEAD`. | принято в упрощённом виде: сравниваются размер и время `HEAD`, `logs/HEAD` и индекса, без запуска git; BR-07 |
-| 14 | VIEW-09: асинхронный запуск подходит только графическим редакторам. | Этап 1 — только графические (VS Code); терминальные — позже. | принято, VIEW-09 |
+| 2 | Should text direction controls (U+202A–202E, U+2066–2069) be shown? With them code can read differently from how it runs. | Replace them with a visible mark, like other control characters. | accepted, SEC-01 |
+| 3 | `GIT_SSH_COMMAND` overrides the user's `core.sshCommand` (in WSL often `ssh.exe`). Stage 1 has no network, but the environment is set from the start. | Do not set `GIT_SSH_COMMAND`; run git without a controlling terminal (`setsid`, stdin from `/dev/null`). | accepted, GIT-02 |
+| 3 | Timeout and quitting during `git switch`: an interrupted switch leaves the tree half switched. | Timeout only for reads; changing commands are not interrupted, and rv waits for them on quit. | accepted, GIT-03 |
+| 6 | In a subfolder `git log -n N --relative` counts commits of the whole repository. | Count only the commits that touched the subfolder (`-- .`). | accepted, FILT-02 |
+| 9, 12 | The first frame reads the folder directly: ignored folders (`node_modules`) flash until the git list arrives. | Apply `ignore` from the config to the first frame. | accepted, TREE-05 |
+| 14 | BR-07 watches only `.git/HEAD`, and a new commit on the current branch does not change it: the last N commits filter goes stale. | Also watch `.git/logs/HEAD` and compare `rev-parse HEAD`. | accepted in a simpler form: the size and time of `HEAD`, `logs/HEAD` and the index are compared without running git; BR-07 |
+| 14 | VIEW-09: asynchronous start suits only GUI editors. | Stage 1 supports GUI editors only (VS Code); terminal editors later. | accepted, VIEW-09 |
 
-## Другие решения при реализации
+## Other implementation decisions
 
-| Что | Где в ТЗ |
+| What | Where in the spec |
 |---|---|
-| `--help`, `--version`, `--print-config` работают без терминала | RUN-07 |
-| Пример `--print-config`: `projects`, `url_rules`, `keys` закомментированы, вывод читается без предупреждений | CFG-05 |
-| В белый список добавлена `git version` (проверка версии ≥ 2.23); расширен список запрещённых флагов; имя ветки не может начинаться с `-` | раздел 6 |
-| Параметр поиска называется `max_results` в `[search]`, как в примере конфига | SRCH-02 |
-| Открытие файла оставляет фокус в дереве: по файлам можно идти дальше; Tab переводит фокус в файл | UI-02 |
-| При возврате фокуса в окно терминала пересчитываются изменённые файлы (после правок в редакторе) | BR-07 |
-| Подписи действий без `↔`: символа нет в списке ENV-06 | ENV-06, раздел 9 |
-| Golden-тесты — прямое сравнение `View()` без teatest; Bubbles не понадобился | раздел 11 |
+| `--help`, `--version`, `--print-config` work without a terminal | RUN-07 |
+| `--print-config` sample: `projects`, `url_rules`, `keys` are commented out, so the output reads without warnings | CFG-05 |
+| `git version` added to the allowlist (checking version ≥ 2.23); the list of forbidden flags extended; a branch name cannot start with `-` | section 6 |
+| The search setting is `max_results` in `[search]`, as in the config sample | SRCH-02 |
+| Opening a file keeps focus in the tree, so you can move on through files; Tab moves focus to the file | UI-02 |
+| When focus returns to the terminal window, modified files are recomputed (after edits in the editor) | BR-07 |
+| Action titles do not use `↔`: the character is not in the ENV-06 list | ENV-06, section 9 |
+| Golden tests compare `View()` directly, without teatest; Bubbles was not needed | section 11 |
+| The project is in English: UI text, documents, code comments, commit messages; the spec moved from `docs/TZ.md` to `docs/SPEC.md` | sections 11, 12, 13 |
 
-## Ручная проверка (задача 15) — делает пользователь
+## Manual check (task 15), done by the user
 
-В Windows Terminal, профиль WSL, окно не меньше 80×24:
+In Windows Terminal with the WSL profile, window at least 80×24:
 
-- [ ] `rv` в своём проекте: W/A/S/D и стрелки ходят по дереву, в том числе при включённом Caps Lock.
-- [ ] Alt+B — окно веток; поиск буквами; Enter переключает (на чистом дереве).
-- [ ] Alt+C — фильтр N коммитов; Alt+N — задать N; Alt+0 — скрыть и показать дерево.
-- [ ] Ctrl+E открывает VS Code на строке курсора.
-- [ ] Цвета 24-битные (плавные оттенки, без «ступенек»).
-- [ ] `git switch` в соседней вкладке подхватывается за секунду, в нижней строке — «Ветка переключена».
-- [ ] Проект в `/mnt/c/…` даёт предупреждение ENV-03.
-- [ ] То же внутри tmux (NFR-12): если цвета или клавиши Alt не работают, в `~/.tmux.conf` нужны `set -g default-terminal "tmux-256color"` и `set -as terminal-features ",*:RGB"`.
+- [ ] `rv` in your project: W/A/S/D and arrows move through the tree, also with Caps Lock on.
+- [ ] Alt+B opens the branch window; typing searches; Enter switches (on a clean tree).
+- [ ] Alt+C toggles the last N commits filter; Alt+N sets N; Alt+0 hides and shows the tree.
+- [ ] Ctrl+E opens VS Code at the cursor line.
+- [ ] Colors are 24-bit (smooth shades, no banding).
+- [ ] `git switch` in a neighboring tab is picked up within a second, and the bottom bar shows "Switched to branch".
+- [ ] A project in `/mnt/c/…` gives the ENV-03 warning.
+- [ ] The same inside tmux (NFR-12): if colors or Alt keys do not work, `~/.tmux.conf` needs `set -g default-terminal "tmux-256color"` and `set -as terminal-features ",*:RGB"`.

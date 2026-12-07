@@ -22,10 +22,10 @@ func TestHighlightGo(t *testing.T) {
 	}
 	spans, lang := Highlight("main.go", lines)
 	if lang != "Go" {
-		t.Fatalf("язык %q", lang)
+		t.Fatalf("language %q", lang)
 	}
 	if len(spans) != len(lines) {
-		t.Fatalf("строк подсветки %d", len(spans))
+		t.Fatalf("%d highlighted lines", len(spans))
 	}
 	checks := []struct {
 		line, off int
@@ -40,32 +40,32 @@ func TestHighlightGo(t *testing.T) {
 	}
 	for _, c := range checks {
 		if got := classAt(spans[c.line], c.off); got != c.want {
-			t.Errorf("строка %d, байт %d (%q): класс %d, want %d", c.line, c.off, lines[c.line][c.off:], got, c.want)
+			t.Errorf("line %d, byte %d (%q): class %d, want %d", c.line, c.off, lines[c.line][c.off:], got, c.want)
 		}
 	}
 }
 
-// Язык по shebang, если имя файла ничего не говорит (VIEW-01).
+// Language by shebang when the file name says nothing (VIEW-01).
 func TestHighlightShebang(t *testing.T) {
 	_, lang := Highlight("deploy", []string{"#!/usr/bin/env python3", "print('x')"})
 	if lang != "Python" {
-		t.Errorf("язык по shebang: %q", lang)
+		t.Errorf("language by shebang: %q", lang)
 	}
 	_, lang = Highlight("notes", []string{"just text"})
 	if lang != "" {
-		t.Errorf("язык обычного текста: %q", lang)
+		t.Errorf("language of plain text: %q", lang)
 	}
 }
 
-// Многострочный токен делится по строкам.
+// A multi-line token is split by lines.
 func TestHighlightMultilineToken(t *testing.T) {
 	lines := []string{"x = 1", "/* a", "b */", "y = 2"}
 	spans, _ := Highlight("a.c", lines)
 	if classAt(spans[1], 0) != Comment || classAt(spans[2], 0) != Comment {
-		t.Errorf("многострочный комментарий: %v %v", spans[1], spans[2])
+		t.Errorf("multi-line comment: %v %v", spans[1], spans[2])
 	}
 	if classAt(spans[3], 4) != Number {
-		t.Errorf("после комментария: %v", spans[3])
+		t.Errorf("after the comment: %v", spans[3])
 	}
 }
 
@@ -73,7 +73,7 @@ func TestThemes(t *testing.T) {
 	for _, th := range []Theme{Dark, Light} {
 		for cl := Class(0); cl < numClasses; cl++ {
 			if th.Classes[cl] == nil {
-				t.Errorf("тема %s: нет цвета класса %d", th.Name, cl)
+				t.Errorf("theme %s: no color for class %d", th.Name, cl)
 			}
 		}
 	}

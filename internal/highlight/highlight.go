@@ -1,8 +1,8 @@
-// Пакет highlight — обёртка над chroma и темы rv (VIEW-01, UI-05).
+// Package highlight wraps chroma and holds the rv themes (VIEW-01, UI-05).
 //
-// Язык определяется по имени файла, затем по содержимому (shebang). Токены
-// chroma сводятся к нескольким классам, а цвета классов задаёт тема rv, а не
-// стиль chroma.
+// The language is detected by file name, then by content (shebang). chroma
+// tokens are reduced to a few classes, and the rv theme, not a chroma style,
+// sets the class colors.
 package highlight
 
 import (
@@ -13,7 +13,7 @@ import (
 	"github.com/alecthomas/chroma/v2/lexers"
 )
 
-// Class — класс токена для раскраски.
+// Class is a token class for coloring.
 type Class uint8
 
 const (
@@ -37,16 +37,16 @@ const (
 	numClasses
 )
 
-// Span — участок строки одного класса; границы — байты в строке.
+// Span is a part of a line with one class; the bounds are bytes in the line.
 type Span struct {
 	Start, End int
 	Class      Class
 }
 
-// analyseLimit — сколько байт начала файла смотреть при определении языка по содержимому.
+// analyseLimit is how many bytes from the start of a file are used to detect the language by content.
 const analyseLimit = 4 << 10
 
-// Lexer подбирает лексер по имени файла, затем по содержимому. nil — язык не определён.
+// Lexer picks a lexer by file name, then by content. nil means the language is unknown.
 func Lexer(path, text string) chroma.Lexer {
 	if l := lexers.Match(filepath.Base(path)); l != nil {
 		return l
@@ -66,7 +66,7 @@ func Lexer(path, text string) chroma.Lexer {
 	return nil
 }
 
-// shebangLexer берёт интерпретатор из первой строки: "#!/usr/bin/env python3" → python.
+// shebangLexer takes the interpreter from the first line: "#!/usr/bin/env python3" -> python.
 func shebangLexer(head string) chroma.Lexer {
 	line, _, _ := strings.Cut(head[2:], "\n")
 	fields := strings.Fields(line)
@@ -94,7 +94,7 @@ func shebangLexer(head string) chroma.Lexer {
 	return lexers.Get(prog)
 }
 
-// Language — название языка для показа или пусто.
+// Language is the language name for display, or empty.
 func Language(l chroma.Lexer) string {
 	if l == nil {
 		return ""
@@ -102,8 +102,8 @@ func Language(l chroma.Lexer) string {
 	return l.Config().Name
 }
 
-// Highlight раскрашивает строки документа. Возвращает по срезу Span на
-// строку; nil — язык не определён.
+// Highlight colors the document lines. It returns one slice of Span per
+// line; nil means the language is unknown.
 func Highlight(path string, lines []string) ([][]Span, string) {
 	text := strings.Join(lines, "\n") + "\n"
 	lexer := Lexer(path, text)

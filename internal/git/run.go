@@ -1,8 +1,8 @@
-// Пакет git — единственное место, откуда rv запускает git (GIT-01).
+// Package git is the only place where rv runs git (GIT-01).
 //
-// Каждая команда до запуска проходит белый список (раздел 6 ТЗ). Команды
-// чтения ограничены таймаутом, команды, меняющие рабочую папку, не
-// прерываются: прерванный switch оставил бы дерево наполовину переключённым.
+// Every command passes the allowlist before it runs (spec section 6).
+// Read commands have a timeout; commands that change the working tree are
+// never interrupted: an interrupted switch would leave the tree half switched.
 package git
 
 import (
@@ -17,15 +17,15 @@ import (
 	"time"
 )
 
-// ReadTimeout — таймаут команд чтения (GIT-03).
+// ReadTimeout is the timeout for read commands (GIT-03).
 const ReadTimeout = 30 * time.Second
 
-// Runner запускает git в папке Dir.
+// Runner runs git in the folder Dir.
 type Runner struct {
 	Dir string
 }
 
-// Error — git завершился с ошибкой.
+// Error means git exited with an error.
 type Error struct {
 	Args     []string
 	ExitCode int
@@ -44,7 +44,7 @@ func (e *Error) Error() string {
 	return fmt.Sprintf("git %s: %s", e.Args[0], msg)
 }
 
-// Message — полный текст ошибки git для окна (BR-05).
+// Message is the full git error text for a window (BR-05).
 func (e *Error) Message() string {
 	if s := strings.TrimSpace(e.Stderr); s != "" {
 		return s
@@ -52,14 +52,14 @@ func (e *Error) Message() string {
 	if e.Err != nil {
 		return e.Err.Error()
 	}
-	return fmt.Sprintf("git %s завершился с кодом %d", e.Args[0], e.ExitCode)
+	return fmt.Sprintf("git %s exited with code %d", e.Args[0], e.ExitCode)
 }
 
-// ErrGitNotFound — git нет в PATH.
-var ErrGitNotFound = errors.New("git не найден в PATH: установите git 2.23 или новее")
+// ErrGitNotFound means git is not in PATH.
+var ErrGitNotFound = errors.New("git not found in PATH: install git 2.23 or newer")
 
-// Run проверяет команду по белому списку и выполняет её. Команды чтения
-// прерываются по ctx и через ReadTimeout; меняющие — нет.
+// Run checks the command against the allowlist and runs it. Read commands
+// stop on ctx and after ReadTimeout; changing commands do not.
 func (r Runner) Run(ctx context.Context, args ...string) ([]byte, error) {
 	k, err := Check(args)
 	if err != nil {
@@ -70,15 +70,15 @@ func (r Runner) Run(ctx context.Context, args ...string) ([]byte, error) {
 		ctx, cancel = context.WithTimeout(ctx, ReadTimeout)
 		defer cancel()
 	} else {
-		// Меняющая команда доводится до конца даже при выходе из rv.
+		// A changing command runs to the end even if rv exits.
 		ctx = context.Background()
 	}
 	full := append([]string{"-c", "core.quotepath=off", "-c", "color.ui=false"}, args...)
 	cmd := exec.CommandContext(ctx, "git", full...)
 	cmd.Dir = r.Dir
 	cmd.Env = Environ(os.Environ())
-	// Без управляющего терминала ssh, gpg и помощники паролей не могут
-	// спросить пароль поверх интерфейса; stdin — /dev/null.
+	// Without a controlling terminal, ssh, gpg and credential helpers cannot
+	// ask for a password over the UI; stdin is /dev/null.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
@@ -94,15 +94,15 @@ func (r Runner) Run(ctx context.Context, args ...string) ([]byte, error) {
 			gerr.ExitCode = ee.ExitCode()
 		}
 		if ctx.Err() == context.DeadlineExceeded {
-			gerr.Stderr = fmt.Sprintf("нет ответа за %s", ReadTimeout)
+			gerr.Stderr = fmt.Sprintf("no answer within %s", ReadTimeout)
 		}
 		return stdout.Bytes(), gerr
 	}
 	return stdout.Bytes(), nil
 }
 
-// Environ возвращает окружение для git (GIT-02). Переменные, которые
-// привязали бы git к чужому репозиторию, убираются.
+// Environ returns the environment for git (GIT-02). Variables that would
+// point git at another repository are removed.
 func Environ(base []string) []string {
 	drop := map[string]bool{
 		"GIT_DIR": true, "GIT_WORK_TREE": true, "GIT_INDEX_FILE": true,

@@ -1,10 +1,10 @@
-// Пакет sanitize очищает текст из файлов и git перед выводом на экран (SEC-01).
+// Package sanitize cleans text from files and git before it reaches the screen (SEC-01).
 //
-// Заменяются на «�»: управляющие символы C0 (U+0000–001F, в том числе ESC,
-// кроме табуляции), DEL (U+007F), C1 (U+0080–009F), символы управления
-// направлением текста (U+202A–202E, U+2066–2069) и неверные байты UTF-8.
-// Файл с escape-последовательностями не может управлять терминалом, а код с
-// невидимой сменой направления показывается так, как его видит компилятор.
+// Replaced with "�": C0 control characters (U+0000–001F, ESC included,
+// tab excluded), DEL (U+007F), C1 (U+0080–009F), text direction controls
+// (U+202A–202E, U+2066–2069) and invalid UTF-8 bytes.
+// A file with escape sequences cannot control the terminal, and code with an
+// invisible direction change is shown the way the compiler sees it.
 package sanitize
 
 import (
@@ -12,10 +12,10 @@ import (
 	"unicode/utf8"
 )
 
-// Replacement — символ, которым заменяется всё опасное и неверное.
+// Replacement is the character that replaces everything unsafe or invalid.
 const Replacement = '�'
 
-// bad сообщает, нужно ли заменить руну.
+// bad reports whether the rune must be replaced.
 func bad(r rune) bool {
 	switch {
 	case r == '\t':
@@ -30,7 +30,7 @@ func bad(r rune) bool {
 	return false
 }
 
-// clean сообщает, что строку можно вернуть без копирования.
+// clean reports that the string can be returned without copying.
 func clean(s string) bool {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
@@ -38,7 +38,7 @@ func clean(s string) bool {
 			return false
 		}
 		if c >= 0x80 {
-			// Медленный путь для не-ASCII.
+			// Slow path for non-ASCII.
 			for _, r := range s[i:] {
 				if r == utf8.RuneError || bad(r) {
 					return false
@@ -50,8 +50,8 @@ func clean(s string) bool {
 	return true
 }
 
-// String возвращает s, в которой опасные символы и неверный UTF-8 заменены на «�».
-// Табуляция сохраняется: её раскрывает просмотрщик.
+// String returns s with unsafe characters and invalid UTF-8 replaced by "�".
+// Tabs are kept: the viewer expands them.
 func String(s string) string {
 	if clean(s) {
 		return s
@@ -61,7 +61,7 @@ func String(s string) string {
 	for i := 0; i < len(s); {
 		r, size := utf8.DecodeRuneInString(s[i:])
 		i += size
-		// Настоящий U+FFFD в тексте имеет size 3 и проходит как есть.
+		// A real U+FFFD in the text has size 3 and passes as is.
 		if r == utf8.RuneError && size == 1 || bad(r) {
 			b.WriteRune(Replacement)
 			continue
@@ -71,8 +71,8 @@ func String(s string) string {
 	return b.String()
 }
 
-// OneLine — String для однострочных полей (имена файлов, веток, темы коммитов):
-// табуляция тоже заменяется пробелом, чтобы не ломать колонки.
+// OneLine is String for single-line fields (file names, branches, commit subjects):
+// tabs are replaced with spaces too, so columns stay aligned.
 func OneLine(s string) string {
 	return strings.ReplaceAll(String(s), "\t", " ")
 }

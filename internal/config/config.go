@@ -1,8 +1,8 @@
-// Пакет config загружает и проверяет ~/.config/rv/config.toml (раздел 8 ТЗ).
+// Package config loads and validates ~/.config/rv/config.toml (spec section 8).
 //
-// Ошибка в одном пункте не ломает остальные: для него берётся значение по
-// умолчанию и выдаётся предупреждение (CFG-02). Привязки клавиш здесь только
-// читаются как строки; проверяет их пакет keymap.
+// An error in one setting does not break the others: that setting gets its
+// default value and a warning (CFG-02). Key bindings are only read here as
+// strings; the keymap package validates them.
 package config
 
 import (
@@ -16,18 +16,18 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
-// Project — короткое имя проекта: rv <алиас>.
+// Project is a short project name: rv <alias>.
 type Project struct {
 	Path       string
-	BaseBranch string // этап 3
+	BaseBranch string // stage 3
 }
 
-// URLRule — правило разбора ссылки на PR (этап 4).
+// URLRule is a rule for parsing a PR link (stage 4).
 type URLRule struct {
 	Name, Pattern, Remote, PRRef string
 }
 
-// Config — все настройки rv.
+// Config holds all rv settings.
 type Config struct {
 	Editor        string
 	Theme         string // dark | light
@@ -36,30 +36,30 @@ type Config struct {
 	TabWidth      int
 	RecentCommits int
 	Ignore        []string
-	Roots         []string // этап 4
-	ScanDepth     int      // этап 4
+	Roots         []string // stage 4
+	ScanDepth     int      // stage 4
 
 	HighlightMaxKB int
 	OpenMaxMB      int
-	DiffContext    int // этап 3
+	DiffContext    int // stage 3
 
-	FetchIntervalMin int // этап 3
-	ParallelJobs     int // этап 5
+	FetchIntervalMin int // stage 3
+	ParallelJobs     int // stage 5
 
-	SearchMaxResults int // этап 2
-	HistorySize      int // этап 2
+	SearchMaxResults int // stage 2
+	HistorySize      int // stage 2
 
 	Projects map[string]Project
 	URLRules []URLRule
 
-	// Keys — привязки из [keys.<контекст>]: клавиша → действие.
+	// Keys are the bindings from [keys.<context>]: key -> action.
 	Keys map[string]map[string]string
 
-	// Path — путь файла настроек (показывается в справке).
+	// Path is the settings file path (shown in help).
 	Path string
 }
 
-// Default возвращает значения по умолчанию.
+// Default returns the default values.
 func Default() Config {
 	return Config{
 		Editor:           "code -g {file}:{line}",
@@ -83,12 +83,12 @@ func Default() Config {
 	}
 }
 
-// Sample — пример настроек со значениями по умолчанию (--print-config, CFG-05).
+// Sample is an example config with the default values (--print-config, CFG-05).
 //
 //go:embed sample.toml
 var Sample string
 
-// DefaultPath — $XDG_CONFIG_HOME/rv/config.toml или ~/.config/rv/config.toml (CFG-01).
+// DefaultPath is $XDG_CONFIG_HOME/rv/config.toml or ~/.config/rv/config.toml (CFG-01).
 func DefaultPath() string {
 	if x := os.Getenv("XDG_CONFIG_HOME"); filepath.IsAbs(x) {
 		return filepath.Join(x, "rv", "config.toml")
@@ -100,8 +100,8 @@ func DefaultPath() string {
 	return filepath.Join(home, ".config", "rv", "config.toml")
 }
 
-// Load читает настройки. explicit — путь из --config или пусто.
-// Отсутствие файла по умолчанию — не ошибка (CFG-02).
+// Load reads the settings. explicit is the path from --config, or empty.
+// A missing default file is not an error (CFG-02).
 func Load(explicit string) (Config, []string) {
 	path := explicit
 	if path == "" {
@@ -114,7 +114,7 @@ func Load(explicit string) (Config, []string) {
 		if os.IsNotExist(err) && explicit == "" {
 			return c, nil
 		}
-		return c, []string{fmt.Sprintf("%s: %v; взяты значения по умолчанию", path, err)}
+		return c, []string{fmt.Sprintf("%s: %v; using default values", path, err)}
 	}
 	c, warns := Parse(string(data))
 	c.Path = path
@@ -124,13 +124,13 @@ func Load(explicit string) (Config, []string) {
 	return c, warns
 }
 
-// Parse разбирает TOML. Неверный TOML — все значения по умолчанию и
-// предупреждение; неверное значение — значение по умолчанию для этого пункта.
+// Parse parses TOML. Invalid TOML gives all default values and a warning;
+// an invalid value gives the default for that setting.
 func Parse(data string) (Config, []string) {
 	c := Default()
 	var raw map[string]any
 	if _, err := toml.Decode(data, &raw); err != nil {
-		return c, []string{fmt.Sprintf("не разобрать TOML: %v; взяты все значения по умолчанию", err)}
+		return c, []string{fmt.Sprintf("cannot parse TOML: %v; using all default values", err)}
 	}
 	p := &parser{}
 	for _, k := range sortedKeys(raw) {
@@ -177,14 +177,14 @@ func Parse(data string) (Config, []string) {
 		case "keys":
 			c.Keys = p.keys(k, v)
 		default:
-			p.warn("%s: неизвестный ключ", k)
+			p.warn("%s: unknown key", k)
 		}
 	}
 	return c, p.warns
 }
 
-// topLevel — ключи верхнего уровня: если такой встретился внутри таблицы,
-// пользователь, скорее всего, написал его после [таблицы].
+// topLevel are the top-level keys: if one appears inside a table, the user
+// most likely wrote it after a [table].
 var topLevel = map[string]bool{
 	"editor": true, "theme": true, "color": true, "glyphs": true, "tab_width": true,
 	"recent_commits": true, "ignore": true, "roots": true, "scan_depth": true,
@@ -201,16 +201,16 @@ func (p *parser) warn(format string, a ...any) {
 func (p *parser) unknown(name string) {
 	_, key, _ := strings.Cut(name, ".")
 	if topLevel[key] {
-		p.warn("%s: неизвестный ключ; ключи верхнего уровня пишутся до первой [таблицы]", name)
+		p.warn("%s: unknown key; top-level keys go before the first [table]", name)
 		return
 	}
-	p.warn("%s: неизвестный ключ", name)
+	p.warn("%s: unknown key", name)
 }
 
 func (p *parser) str(name string, v any, def string) string {
 	s, ok := v.(string)
 	if !ok || strings.TrimSpace(s) == "" {
-		p.warn("%s: ожидается непустая строка; взято %q", name, def)
+		p.warn("%s: expected a non-empty string; using %q", name, def)
 		return def
 	}
 	return s
@@ -225,14 +225,14 @@ func (p *parser) enum(name string, v any, def string, allowed ...string) string 
 			}
 		}
 	}
-	p.warn("%s: допустимо %s; взято %q", name, strings.Join(quoteAll(allowed), ", "), def)
+	p.warn("%s: allowed values are %s; using %q", name, strings.Join(quoteAll(allowed), ", "), def)
 	return def
 }
 
 func (p *parser) intRange(name string, v any, def, lo, hi int) int {
 	n, ok := v.(int64)
 	if !ok || n < int64(lo) || n > int64(hi) {
-		p.warn("%s: ожидается целое от %d до %d; взято %d", name, lo, hi, def)
+		p.warn("%s: expected an integer from %d to %d; using %d", name, lo, hi, def)
 		return def
 	}
 	return int(n)
@@ -241,14 +241,14 @@ func (p *parser) intRange(name string, v any, def, lo, hi int) int {
 func (p *parser) strList(name string, v any, def []string) []string {
 	arr, ok := v.([]any)
 	if !ok {
-		p.warn("%s: ожидается список строк; взято значение по умолчанию", name)
+		p.warn("%s: expected a list of strings; using the default", name)
 		return def
 	}
 	out := make([]string, 0, len(arr))
 	for _, e := range arr {
 		s, ok := e.(string)
 		if !ok {
-			p.warn("%s: ожидается список строк; взято значение по умолчанию", name)
+			p.warn("%s: expected a list of strings; using the default", name)
 			return def
 		}
 		out = append(out, s)
@@ -259,7 +259,7 @@ func (p *parser) strList(name string, v any, def []string) []string {
 func (p *parser) table(name string, v any, fields map[string]func(string, any)) {
 	m, ok := v.(map[string]any)
 	if !ok {
-		p.warn("%s: ожидается таблица [%s]", name, name)
+		p.warn("%s: expected a table [%s]", name, name)
 		return
 	}
 	for _, k := range sortedKeys(m) {
@@ -276,7 +276,7 @@ func (p *parser) projects(name string, v any) map[string]Project {
 	out := map[string]Project{}
 	m, ok := v.(map[string]any)
 	if !ok {
-		p.warn("%s: ожидается таблица [projects.<алиас>]", name)
+		p.warn("%s: expected a table [projects.<alias>]", name)
 		return out
 	}
 	for _, alias := range sortedKeys(m) {
@@ -287,7 +287,7 @@ func (p *parser) projects(name string, v any) map[string]Project {
 			"base_branch": func(n string, v any) { pr.BaseBranch = p.str(n, v, "") },
 		})
 		if pr.Path == "" {
-			p.warn("%s: нет path; проект пропущен", pname)
+			p.warn("%s: no path; project skipped", pname)
 			continue
 		}
 		pr.Path = ExpandHome(pr.Path)
@@ -299,7 +299,7 @@ func (p *parser) projects(name string, v any) map[string]Project {
 func (p *parser) urlRules(name string, v any) []URLRule {
 	arr, ok := v.([]map[string]any)
 	if !ok {
-		p.warn("%s: ожидается массив таблиц [[url_rules]]", name)
+		p.warn("%s: expected an array of tables [[url_rules]]", name)
 		return nil
 	}
 	var out []URLRule
@@ -320,20 +320,20 @@ func (p *parser) keys(name string, v any) map[string]map[string]string {
 	out := map[string]map[string]string{}
 	m, ok := v.(map[string]any)
 	if !ok {
-		p.warn("%s: ожидается таблица [keys.<контекст>]", name)
+		p.warn("%s: expected a table [keys.<context>]", name)
 		return out
 	}
 	for _, ctx := range sortedKeys(m) {
 		cm, ok := m[ctx].(map[string]any)
 		if !ok {
-			p.warn("%s.%s: ожидается таблица клавиш", name, ctx)
+			p.warn("%s.%s: expected a table of keys", name, ctx)
 			continue
 		}
 		binds := map[string]string{}
 		for _, key := range sortedKeys(cm) {
 			action, ok := cm[key].(string)
 			if !ok {
-				p.warn("%s.%s.%q: действие должно быть строкой", name, ctx, key)
+				p.warn("%s.%s.%q: the action must be a string", name, ctx, key)
 				continue
 			}
 			binds[key] = action
@@ -343,7 +343,7 @@ func (p *parser) keys(name string, v any) map[string]map[string]string {
 	return out
 }
 
-// ExpandHome раскрывает ~/ в начале пути.
+// ExpandHome expands ~/ at the start of a path.
 func ExpandHome(p string) string {
 	if p == "~" || strings.HasPrefix(p, "~/") {
 		if home, err := os.UserHomeDir(); err == nil {

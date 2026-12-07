@@ -1,30 +1,30 @@
  demo │ main
- ▸ docs      ╭───────────────────────────────────────────────────────────────────────╮
- ▸ internal  │ Справка rv                                                            │
-   go.mod    │                                                                       │
-   main.go   │ Везде                                                                 │
-   README.md │   Ctrl+Q/Ctrl+C          Выход                                        │
-             │   F1/?                   Справка                                      │
-             │   Alt+0                  Показать/скрыть панель                       │
-             │   Tab                    Фокус: панель / файл                         │
-             │   Alt+B                  Переключить ветку                            │
-             │   Alt+C                  Фильтр N коммитов вкл/выкл                   │
-             │   Alt+N                  Задать N                                     │
-             │   F5                     Обновить                                     │
-             │   Ctrl+E                 Открыть в редакторе                          │
-             │                                                                       │
-             │ Дерево файлов                                                         │
-             │   W/↑                    Вверх                                        │
-             │   S/↓                    Вниз                                         │итов
-             │   PgUp                   Страница вверх                               │
-             │   PgDn                   Страница вниз                                │
-             │   Home                   В начало                                     │
-             │   End                    В конец                                      │
-             │   D/→                    Раскрыть                                     │
-             │   A/←                    Свернуть / к родителю                        │
-             │   Enter/Space            Открыть файл / раскрыть папку                │
-             │                                                                       │
-             │                                                                       │
-             │ ↑ ↓ — прокрутка (1–22 из 44)   Enter / Esc — закрыть                  │
-             ╰───────────────────────────────────────────────────────────────────────╯
- W/S ходить  Enter открыть  Ctrl+E редактор  Alt+B ветка  Alt+C фильтр  F1 справка  Ctrl+Q выход
+ ▸ docs          ╭───────────────────────────────────────────────────────────────╮
+ ▸ internal      │ rv help                                                       │
+   go.mod        │                                                               │
+   main.go       │ Everywhere                                                    │
+   README.md     │   Ctrl+Q/Ctrl+C          Quit                                 │
+                 │   F1/?                   Help                                 │
+                 │   Alt+0                  Show/hide tree                       │
+                 │   Tab                    Focus: tree / file                   │
+                 │   Alt+B                  Switch branch                        │
+                 │   Alt+C                  Last N commits filter on/off         │
+                 │   Alt+N                  Set N                                │
+                 │   F5                     Refresh                              │
+                 │   Ctrl+E                 Open in editor                       │
+                 │                                                               │
+                 │ File tree                                                     │
+                 │   W/↑                    Up                                   │
+                 │   S/↓                    Down                                 │ommits
+                 │   PgUp                   Page up                              │
+                 │   PgDn                   Page down                            │
+                 │   Home                   To the top                           │
+                 │   End                    To the bottom                        │
+                 │   D/→                    Expand                               │
+                 │   A/←                    Collapse / to parent                 │
+                 │   Enter/Space            Open file / expand folder            │
+                 │                                                               │
+                 │                                                               │
+                 │ ↑ ↓ scroll (1-22 of 44)   Enter/Esc close                     │
+                 ╰───────────────────────────────────────────────────────────────╯
+ W/S move  Enter open  Ctrl+E editor  Alt+B branch  Alt+C filter  F1 help  Ctrl+Q quit

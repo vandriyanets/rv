@@ -1,4 +1,4 @@
- demo │ main │ 1 изменён
+ demo │ main │ 1 modified
  ▸ docs                       │
  ▸ internal                   │
    go.mod                     │
@@ -6,20 +6,20 @@
    README.md                  │
                               │
                               │
-                              │          rv — просмотр кода
-                ╭──────────────────────────────────────────────────────────────────╮
-                │ Ветка не переключена                                             │
-                │                                                                  │
-                │ Переключение на feature/login не выполнено:                      │
-                │ в рабочей папке есть изменённые файлы.                           │
-                │                                                                  │
-                │   go.mod                                                         │
-                │                                                                  │
-                │ rv ничего не менял. Закоммитьте или отложите правки и повторите. │ммитов
-                │                                                                  │
-                │ Enter / Esc — закрыть                                            │
-                ╰──────────────────────────────────────────────────────────────────╯
-                              │          Ctrl+Q/Ctrl+C  выход
+                              │            rv: code viewer
+                ╭─────────────────────────────────────────────────────────────────╮
+                │ Branch not switched                                             │
+                │                                                                 │
+                │ Switching to feature/login was not done:                        │
+                │ the working tree has modified files.                            │
+                │                                                                 │
+                │   go.mod                                                        │
+                │                                                                 │
+                │ rv changed nothing. Commit or stash your changes and try again. │mmits
+                │                                                                 │
+                │ Enter/Esc close                                                 │
+                ╰─────────────────────────────────────────────────────────────────╯
+                              │            Ctrl+Q/Ctrl+C  quit
                               │
                               │
                               │
@@ -27,4 +27,4 @@
                               │
                               │
                               │
- W/S ходить  Enter открыть  Ctrl+E редактор  Alt+B ветка  Alt+C фильтр  F1 справка  Ctrl+Q выход
+ W/S move  Enter open  Ctrl+E editor  Alt+B branch  Alt+C filter  F1 help  Ctrl+Q quit

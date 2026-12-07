@@ -1,8 +1,8 @@
-// Пакет app — модель Bubble Tea: экран, панели, окна (раздел 5.2 ТЗ).
+// Package app is the Bubble Tea model: screen, panels, windows (spec section 5.2).
 //
-// Вся работа с git и файлами идёт в командах Bubble Tea, Update не
-// блокируется (раздел 11, NFR-02). Первый кадр строится без запуска git:
-// ветка читается из .git/HEAD, дерево — из верхнего уровня папки (GIT-04, TREE-05).
+// All git and file work runs in Bubble Tea commands, so Update never blocks
+// (section 11, NFR-02). The first frame is built without running git: the
+// branch comes from .git/HEAD, the tree from the top level of the folder (GIT-04, TREE-05).
 package app
 
 import (
@@ -24,7 +24,7 @@ import (
 	"rv/internal/viewer"
 )
 
-// Минимальный размер окна (UI-06).
+// Minimum window size (UI-06).
 const (
 	minWidth  = 80
 	minHeight = 24
@@ -50,19 +50,19 @@ const (
 	statusError
 )
 
-// Options — параметры запуска.
+// Options are the startup parameters.
 type Options struct {
 	Config         config.Config
 	ConfigWarnings []string
 	Plan           Plan
-	StartupTrace   bool // RUN-09: выйти после первого кадра
-	// NoTimers отключает опрос и таймеры сообщений (для тестов).
+	StartupTrace   bool // RUN-09: exit after the first frame
+	// NoTimers turns off polling and message timers (for tests).
 	NoTimers bool
-	// Now — текущее время (для возраста веток); nil — time.Now.
+	// Now is the current time (for branch ages); nil means time.Now.
 	Now func() time.Time
 }
 
-// Model — состояние rv.
+// Model is the rv state.
 type Model struct {
 	cfg config.Config
 	km  *keymap.Keymap
@@ -76,9 +76,9 @@ type Model struct {
 
 	view     *viewer.View
 	openProj int
-	openRel  string // путь относительно проекта, "/" — разделитель
+	openRel  string // path relative to the project, "/" separator
 	openAbs  string
-	reveal   bool // показать открытый файл в дереве, когда придёт список
+	reveal   bool // show the open file in the tree once the list arrives
 	spans    [][]highlight.Span
 
 	focus   focusKind
@@ -101,11 +101,11 @@ type Model struct {
 	trace           bool
 	noTimers        bool
 	now             func() time.Time
-	// FrameAt — когда построен первый полный кадр (для --startup-trace).
+	// FrameAt is when the first full frame was built (for --startup-trace).
 	FrameAt time.Time
 }
 
-// New строит модель для первого кадра. Git здесь не запускается.
+// New builds the model for the first frame. Git does not run here.
 func New(o Options) *Model {
 	cfg := o.Config
 	km, kwarns := keymap.New(cfg.Keys)
@@ -140,11 +140,11 @@ func New(o Options) *Model {
 		warns = append(warns, base+": "+w)
 	}
 	if len(warns) > 0 {
-		lines := []string{"Настройки: " + cfg.Path, ""}
+		lines := []string{"Settings: " + cfg.Path, ""}
 		for _, w := range warns {
 			lines = append(lines, sanitize.OneLine(w))
 		}
-		m.pushModal(newListModal("Предупреждения настроек", lines))
+		m.pushModal(newListModal("Settings warnings", lines))
 	}
 
 	if o.Plan.OpenFile != "" && len(m.projects) > 0 {
@@ -158,7 +158,7 @@ func New(o Options) *Model {
 	return m
 }
 
-// Init запускает фоновую загрузку.
+// Init starts the background loading.
 func (m *Model) Init() tea.Cmd {
 	var cmds []tea.Cmd
 	anyGit := false
@@ -177,20 +177,20 @@ func (m *Model) Init() tea.Cmd {
 	}
 	for _, p := range m.projects {
 		if p.onMnt && !m.mntWarned {
-			m.mntWarned = true // ENV-03: один раз за сессию
-			cmds = append(cmds, m.setStatus("Проект на диске Windows: git и чтение файлов будут медленными. Лучше клонировать в ~/", statusWarn))
+			m.mntWarned = true // ENV-03: once per session
+			cmds = append(cmds, m.setStatus("Project is on a Windows drive: git and file reads will be slow. Better clone it into ~/", statusWarn))
 		}
 	}
 	cmds = append(cmds, m.tick())
 	return tea.Batch(cmds...)
 }
 
-// ---- сообщения ----
+// ---- messages ----
 
 type docMsg struct {
 	path string
 	doc  *viewer.Doc
-	keep bool // перечитан: курсор остаётся на месте
+	keep bool // reloaded: the cursor stays in place
 }
 
 type highlightMsg struct {
@@ -228,7 +228,7 @@ func checkVersion() tea.Msg {
 	return versionMsg{v: v, err: err}
 }
 
-// Update обрабатывает сообщения.
+// Update handles messages.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
@@ -247,7 +247,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.FocusMsg:
-		// Пользователь вернулся из редактора: обновить грязность и список файлов.
+		// The user came back from the editor: refresh changed files and the file list.
 		var cmds []tea.Cmd
 		for _, p := range m.projects {
 			if p.isGit() {
@@ -291,10 +291,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case versionMsg:
 		switch {
 		case errors.Is(msg.err, git.ErrGitNotFound):
-			m.pushModal(newListModal("Нет git", []string{msg.err.Error()}))
+			m.pushModal(newListModal("No git", []string{msg.err.Error()}))
 		case msg.err == nil && !git.VersionOK(msg.v):
-			m.pushModal(newListModal("Старый git", []string{fmt.Sprintf(
-				"Нужен git %d.%d или новее (команда switch), установлен %d.%d.",
+			m.pushModal(newListModal("Old git", []string{fmt.Sprintf(
+				"git %d.%d or newer is needed (the switch command), installed: %d.%d.",
 				git.MinVersion[0], git.MinVersion[1], msg.v[0], msg.v[1])}))
 		}
 		return m, nil
@@ -324,7 +324,7 @@ func (m *Model) onFiles(msg filesMsg) tea.Cmd {
 		return nil
 	}
 	if msg.err != nil {
-		return m.setStatus(p.name+": не получить список файлов: "+sanitize.OneLine(msg.err.Error()), statusError)
+		return m.setStatus(p.name+": cannot get the file list: "+sanitize.OneLine(msg.err.Error()), statusError)
 	}
 	p.files, p.subs, p.tracked = msg.files.Paths, msg.files.Submodules, msg.files.Tracked
 	p.fileSet = make(map[string]bool, len(p.files))
@@ -339,7 +339,7 @@ func (m *Model) onFiles(msg filesMsg) tea.Cmd {
 		m.tree.Reveal(p.idx, m.openRel) // TREE-06
 	}
 	if msg.truncated {
-		return m.setStatus(fmt.Sprintf("%s: больше %d файлов, показаны первые %d", p.name, walkLimit, walkLimit), statusWarn)
+		return m.setStatus(fmt.Sprintf("%s: more than %d files, showing the first %d", p.name, walkLimit, walkLimit), statusWarn)
 	}
 	return nil
 }
@@ -360,7 +360,7 @@ func (m *Model) onRecent(msg recentMsg) {
 	m.syncTree()
 }
 
-// syncTree перестраивает содержимое дерева из состояния проектов.
+// syncTree rebuilds the tree content from the project state.
 func (m *Model) syncTree() {
 	ps := make([]tree.Project, 0, len(m.projects))
 	for _, p := range m.projects {
@@ -372,16 +372,16 @@ func (m *Model) syncTree() {
 		case m.filter && p.isGit():
 			switch {
 			case p.recentState == stateNoCommits:
-				tp.Message = "В репозитории нет коммитов"
+				tp.Message = "No commits yet"
 			case p.recentState == stateError:
-				tp.Message = "Ошибка git: " + p.recentErr
+				tp.Message = "git error: " + p.recentErr
 			case p.recentState != stateReady || !p.filesReady:
-				tp.Message = "Загрузка" + m.g.ellipsis
+				tp.Message = "Loading" + m.g.ellipsis
 			default:
 				if files := p.existingRecent(); len(files) > 0 {
 					tp.Root = tree.Build(files, p.subs)
 				} else {
-					tp.Message = fmt.Sprintf("Нет файлов в последних %d коммитах", m.recentN)
+					tp.Message = fmt.Sprintf("No files in last %d %s", m.recentN, plural(m.recentN, "commit", "commits"))
 				}
 			}
 		case p.filesReady:
@@ -394,7 +394,7 @@ func (m *Model) syncTree() {
 	m.tree.SetProjects(ps)
 }
 
-// ---- открытие файла ----
+// ---- opening a file ----
 
 func (m *Model) limits() viewer.Limits {
 	return viewer.Limits{HighlightMaxKB: m.cfg.HighlightMaxKB, OpenMaxMB: m.cfg.OpenMaxMB}
@@ -422,7 +422,7 @@ func (m *Model) openFile(proj int, rel string) tea.Cmd {
 
 func (m *Model) onDoc(msg docMsg) tea.Cmd {
 	if msg.path != m.openAbs {
-		return nil // пользователь уже открыл другой файл
+		return nil // the user has already opened another file
 	}
 	if msg.keep && m.view != nil {
 		m.view.Replace(msg.doc)
@@ -442,7 +442,7 @@ func (m *Model) onDoc(msg docMsg) tea.Cmd {
 	}
 }
 
-// ---- опрос изменений (ENV-08, VIEW-08, BR-07) ----
+// ---- polling for changes (ENV-08, VIEW-08, BR-07) ----
 
 func (m *Model) tick() tea.Cmd {
 	if m.noTimers {
@@ -500,7 +500,7 @@ func (m *Model) onPoll(msg pollMsg) tea.Cmd {
 			before := p.head.Branch
 			cmds = append(cmds, m.refreshProject(p)...)
 			if p.head.Branch != before && p.head.Branch != "" {
-				cmds = append(cmds, m.setStatus("Ветка переключена: "+sanitize.OneLine(p.head.Branch), statusInfo))
+				cmds = append(cmds, m.setStatus("Switched to branch "+sanitize.OneLine(p.head.Branch), statusInfo))
 			}
 		case s.IndexChanged(old):
 			cmds = append(cmds, p.loadStatus(), p.loadFiles(m.cfg.Ignore))
@@ -510,8 +510,8 @@ func (m *Model) onPoll(msg pollMsg) tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
-// refreshProject — после переключения ветки или смены HEAD: список файлов,
-// грязность, фильтр и открытый файл пересчитываются (BR-06, FILT-06).
+// refreshProject runs after a branch switch or a HEAD change: the file list,
+// changed files, the filter and the open file are recomputed (BR-06, FILT-06).
 func (m *Model) refreshProject(p *project) []tea.Cmd {
 	cmds := []tea.Cmd{p.readHead(), p.loadFiles(m.cfg.Ignore), p.loadStatus()}
 	if p.isGit() {
@@ -527,7 +527,7 @@ func (m *Model) refreshProject(p *project) []tea.Cmd {
 	return cmds
 }
 
-// ---- нижняя строка ----
+// ---- bottom bar ----
 
 func (m *Model) setStatus(text string, kind statusKind) tea.Cmd {
 	m.status.seq++
@@ -539,7 +539,7 @@ func (m *Model) setStatus(text string, kind statusKind) tea.Cmd {
 	return tea.Tick(statusDuration, func(time.Time) tea.Msg { return statusClearMsg{seq: seq} })
 }
 
-// ---- окна ----
+// ---- windows ----
 
 func (m *Model) pushModal(md modal) {
 	if m.modal == nil {
@@ -556,7 +556,7 @@ func (m *Model) closeModal() {
 	}
 }
 
-// ---- размеры ----
+// ---- sizes ----
 
 func (m *Model) sidebarWidth() int {
 	if !m.sidebar {
@@ -582,7 +582,7 @@ func (m *Model) layout() {
 	}
 }
 
-// activeProject — проект файла в фокусе или строки дерева под курсором.
+// activeProject is the project of the focused file or of the tree line under the cursor.
 func (m *Model) activeProject() *project {
 	if len(m.projects) == 0 {
 		return nil
@@ -608,16 +608,9 @@ func (m *Model) anyGit() bool {
 	return false
 }
 
-func plural(n int, one, few, many string) string {
-	n %= 100
-	if n >= 11 && n <= 14 {
-		return many
-	}
-	switch n % 10 {
-	case 1:
+func plural(n int, one, many string) string {
+	if n == 1 {
 		return one
-	case 2, 3, 4:
-		return few
 	}
 	return many
 }

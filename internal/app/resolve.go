@@ -9,21 +9,21 @@ import (
 	"rv/internal/git"
 )
 
-// Target — проект, переданный rv.
+// Target is a project passed to rv.
 type Target struct {
-	Dir  string // абсолютный путь папки проекта
-	Name string // имя в интерфейсе: алиас или имя папки
+	Dir  string // absolute path of the project folder
+	Name string // name in the UI: alias or folder name
 }
 
-// Plan — что открыть при старте.
+// Plan is what to open at startup.
 type Plan struct {
 	Targets     []Target
-	OpenFile    string // абсолютный путь файла из аргументов (RUN-03)
+	OpenFile    string // absolute path of the file from the arguments (RUN-03)
 	OpenProject int
-	Branch      string // RUN-05: переключиться после старта
+	Branch      string // RUN-05: switch after startup
 }
 
-// Resolve разбирает позиционные аргументы (RUN-01…05).
+// Resolve interprets the positional arguments (RUN-01…05).
 func Resolve(args []string, cfg config.Config, cwd string) (Plan, error) {
 	var p Plan
 	if len(args) == 0 {
@@ -57,7 +57,7 @@ func Resolve(args []string, cfg config.Config, cwd string) (Plan, error) {
 				ek = real
 			}
 			if ek == key {
-				return i // повторы схлопываются (RUN-02)
+				return i // duplicates collapse (RUN-02)
 			}
 		}
 		p.Targets = append(p.Targets, t)
@@ -72,7 +72,7 @@ func Resolve(args []string, cfg config.Config, cwd string) (Plan, error) {
 				add(Target{Dir: path, Name: dirName(path)})
 				continue
 			}
-			// Файл: проект — корень его репозитория или папка файла (RUN-03).
+			// A file: the project is its repository root or the file folder (RUN-03).
 			dir := filepath.Dir(path)
 			if repo, ok := git.Discover(dir); ok {
 				dir = repo.Root
@@ -86,12 +86,12 @@ func Resolve(args []string, cfg config.Config, cwd string) (Plan, error) {
 		if pr, ok := cfg.Projects[a]; ok {
 			dir := abs(pr.Path)
 			if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
-				return p, fmt.Errorf("алиас %s: папка %s не найдена", a, dir)
+				return p, fmt.Errorf("alias %s: folder %s not found", a, dir)
 			}
 			add(Target{Dir: dir, Name: a})
 			continue
 		}
-		return p, fmt.Errorf("нет такой папки, файла или алиаса: %s", a)
+		return p, fmt.Errorf("no such folder, file or alias: %s", a)
 	}
 	return p, nil
 }

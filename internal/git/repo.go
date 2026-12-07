@@ -9,15 +9,15 @@ import (
 	"time"
 )
 
-// Repo — расположение репозитория, найденное без запуска git (GIT-04).
+// Repo is the repository location, found without running git (GIT-04).
 type Repo struct {
-	Root      string // рабочее дерево: папка, где лежит .git
-	GitDir    string // .git или .git/worktrees/<имя>
-	CommonDir string // общий каталог объектов и веток
+	Root      string // working tree: the folder that holds .git
+	GitDir    string // .git or .git/worktrees/<name>
+	CommonDir string // shared folder with objects and branches
 }
 
-// Discover ищет репозиторий, поднимаясь от dir к корню файловой системы.
-// Поддерживает .git-файл (gitdir: …) у worktree и подмодулей.
+// Discover looks for a repository from dir up to the file system root.
+// Supports the .git file (gitdir: …) of worktrees and submodules.
 func Discover(dir string) (*Repo, bool) {
 	dir, err := filepath.Abs(dir)
 	if err != nil {
@@ -53,7 +53,7 @@ func readGitFile(path string) (string, error) {
 	line, _, _ := strings.Cut(string(b), "\n")
 	rest, ok := strings.CutPrefix(strings.TrimSpace(line), "gitdir:")
 	if !ok {
-		return "", errors.New("неизвестный формат .git-файла")
+		return "", errors.New("unknown .git file format")
 	}
 	p := strings.TrimSpace(rest)
 	if !filepath.IsAbs(p) {
@@ -74,17 +74,17 @@ func commonDir(gitDir string) string {
 	return filepath.Clean(p)
 }
 
-// Head — состояние HEAD.
+// Head is the state of HEAD.
 type Head struct {
-	Branch   string // имя ветки; пусто при detached
+	Branch   string // branch name; empty when detached
 	Detached bool
-	SHA      string // известен при detached
-	// Unknown — HEAD не читается из файла (например, хранилище reftable):
-	// ветку нужно узнать у git (ResolveHead).
+	SHA      string // known when detached
+	// Unknown means HEAD cannot be read from a file (for example, the reftable
+	// ref storage): the branch must be asked from git (ResolveHead).
 	Unknown bool
 }
 
-// ReadHead читает .git/HEAD без запуска git.
+// ReadHead reads .git/HEAD without running git.
 func (r *Repo) ReadHead() (Head, error) {
 	b, err := os.ReadFile(filepath.Join(r.GitDir, "HEAD"))
 	if err != nil {
@@ -118,9 +118,9 @@ func isHex(s string) bool {
 	return true
 }
 
-// Stamp — отпечаток файлов, по которым видно изменения HEAD и индекса
-// (ENV-08, BR-07): HEAD меняется при переключении, logs/HEAD — при любом
-// движении HEAD, включая новый коммит в текущей ветке.
+// Stamp fingerprints the files that show changes of HEAD and the index
+// (ENV-08, BR-07): HEAD changes on a switch, logs/HEAD on any move of HEAD,
+// including a new commit on the current branch.
 type Stamp struct {
 	Head, HeadLog, Index fileStamp
 }
@@ -139,7 +139,7 @@ func statFile(path string) fileStamp {
 	return fileStamp{mod: fi.ModTime(), size: fi.Size(), ok: true}
 }
 
-// Stamp читает отпечаток состояния репозитория.
+// Stamp reads the fingerprint of the repository state.
 func (r *Repo) Stamp() Stamp {
 	return Stamp{
 		Head:    statFile(filepath.Join(r.GitDir, "HEAD")),
@@ -148,17 +148,17 @@ func (r *Repo) Stamp() Stamp {
 	}
 }
 
-// HeadChanged сообщает, что HEAD переехал (ветка или коммит).
+// HeadChanged reports that HEAD moved (branch or commit).
 func (s Stamp) HeadChanged(old Stamp) bool {
 	return s.Head != old.Head || s.HeadLog != old.HeadLog
 }
 
-// IndexChanged сообщает, что изменился индекс.
+// IndexChanged reports that the index changed.
 func (s Stamp) IndexChanged(old Stamp) bool {
 	return s.Index != old.Index
 }
 
-// splitNUL делит вывод с -z на записи, пропуская пустые.
+// splitNUL splits -z output into records, skipping empty ones.
 func splitNUL(b []byte) []string {
 	parts := bytes.Split(b, []byte{0})
 	out := make([]string, 0, len(parts))

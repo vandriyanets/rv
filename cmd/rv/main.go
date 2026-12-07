@@ -1,5 +1,5 @@
-// Команда rv — консольная утилита для просмотра кода и локального ревью.
-// Требования: docs/TZ.md.
+// Command rv is a terminal tool for viewing code and local review.
+// Requirements: docs/SPEC.md.
 package main
 
 import (
@@ -14,26 +14,26 @@ import (
 	"rv/internal/config"
 )
 
-// version подставляется при сборке: -ldflags "-X main.version=…".
+// version is set at build time: -ldflags "-X main.version=…".
 var version = "dev"
 
-// processStart — как можно раньше после старта процесса (RUN-09).
+// processStart is taken as early as possible after the process starts (RUN-09).
 var processStart = time.Now()
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr, isTerminal))
 }
 
-// run выполняет rv и возвращает код выхода. isTTY проверяет дескриптор
-// (0 — stdin, 1 — stdout); в тестах его подменяют.
+// run runs rv and returns the exit code. isTTY checks a descriptor
+// (0 is stdin, 1 is stdout); tests replace it.
 func run(argv []string, stdout, stderr io.Writer, isTTY func(fd uintptr) bool) int {
 	opts, err := parseArgs(argv)
 	if err != nil {
-		fmt.Fprintf(stderr, "rv: %v\nСписок флагов: rv --help\n", err)
+		fmt.Fprintf(stderr, "rv: %v\nList of flags: rv --help\n", err)
 		return 2
 	}
 
-	// Эти флаги не рисуют интерфейс, поэтому работают и без терминала:
+	// These flags draw no UI, so they work without a terminal too:
 	// rv --print-config > config.toml.
 	switch {
 	case opts.help:
@@ -49,7 +49,7 @@ func run(argv []string, stdout, stderr io.Writer, isTTY func(fd uintptr) bool) i
 
 	// RUN-07.
 	if !isTTY(0) || !isTTY(1) {
-		fmt.Fprintln(stderr, "rv: stdin и stdout должны быть терминалом: rv — интерактивная программа")
+		fmt.Fprintln(stderr, "rv: stdin and stdout must be a terminal: rv is an interactive program")
 		return 1
 	}
 
@@ -77,13 +77,13 @@ func run(argv []string, stdout, stderr io.Writer, isTTY func(fd uintptr) bool) i
 		return 1
 	}
 	if opts.startupTrace {
-		// Время от старта процесса до первого полного кадра (RUN-09, NFR-01).
+		// Time from process start to the first full frame (RUN-09, NFR-01).
 		if model.FrameAt.IsZero() {
-			fmt.Fprintln(stderr, "rv: кадр не построен: терминал не сообщил размер окна")
+			fmt.Fprintln(stderr, "rv: no frame drawn: the terminal did not report its window size")
 			return 1
 		}
 		ms := float64(model.FrameAt.Sub(processStart).Microseconds()) / 1000
-		fmt.Fprintf(stderr, "rv: первый кадр за %.1f мс\n", ms)
+		fmt.Fprintf(stderr, "rv: first frame in %.1f ms\n", ms)
 	}
 	return 0
 }

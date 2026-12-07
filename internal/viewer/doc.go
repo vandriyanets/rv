@@ -1,5 +1,5 @@
-// Пакет viewer — документ, перенос строк, курсор и прокрутка (VIEW-03…08).
-// Отрисовка со стилями — в пакете app; здесь только геометрия.
+// Package viewer is the document, line wrapping, cursor and scrolling (VIEW-03…08).
+// Styled drawing lives in package app; this package is geometry only.
 package viewer
 
 import (
@@ -13,38 +13,38 @@ import (
 	"rv/internal/sanitize"
 )
 
-// Kind — что открыто в области просмотра.
+// Kind is what the viewer shows.
 type Kind int
 
 const (
 	Text      Kind = iota
-	Binary         // нулевой байт в первых 8 КБ (VIEW-05)
-	TooLarge       // больше open_max_mb
-	Missing        // файла нет на диске (VIEW-08)
-	Directory      // подмодуль или папка
-	Failed         // не прочитать
+	Binary         // a zero byte in the first 8 KB (VIEW-05)
+	TooLarge       // larger than open_max_mb
+	Missing        // the file is not on disk (VIEW-08)
+	Directory      // a submodule or a folder
+	Failed         // cannot be read
 )
 
-// Limits — пороги из конфига.
+// Limits are the thresholds from the config.
 type Limits struct {
 	HighlightMaxKB int
 	OpenMaxMB      int
 }
 
-// Doc — загруженный файл.
+// Doc is a loaded file.
 type Doc struct {
-	Path        string // абсолютный путь
+	Path        string // absolute path
 	Kind        Kind
 	Size        int64
 	ModTime     time.Time
-	Lines       []string // очищенные строки без \n и \r в конце; табы сохранены
-	NoHighlight bool     // больше highlight_max_kb (VIEW-05)
+	Lines       []string // cleaned lines without trailing \n and \r; tabs kept
+	NoHighlight bool     // larger than highlight_max_kb (VIEW-05)
 	Err         error
 }
 
 const binaryProbe = 8 << 10
 
-// Load читает файл (VIEW-05, VIEW-06).
+// Load reads a file (VIEW-05, VIEW-06).
 func Load(path string, lim Limits) *Doc {
 	d := &Doc{Path: path}
 	fi, err := os.Stat(path)
@@ -85,8 +85,8 @@ func Load(path string, lim Limits) *Doc {
 	return d
 }
 
-// SplitLines делит текст на строки: BOM убирается, CRLF показывается без
-// \r, управляющие символы и неверный UTF-8 заменяются (SEC-01, VIEW-06).
+// SplitLines splits text into lines: the BOM is removed, CRLF is shown without
+// \r, control characters and invalid UTF-8 are replaced (SEC-01, VIEW-06).
 func SplitLines(data []byte) []string {
 	data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))
 	if len(data) == 0 {
@@ -101,7 +101,7 @@ func SplitLines(data []byte) []string {
 	return raw
 }
 
-// Text возвращает текст документа для подсветки.
+// Text returns the document text for highlighting.
 func (d *Doc) Text() string {
 	return strings.Join(d.Lines, "\n") + "\n"
 }

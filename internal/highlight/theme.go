@@ -6,21 +6,21 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// Theme — цвета интерфейса и классов подсветки.
+// Theme holds the UI colors and the highlight class colors.
 type Theme struct {
 	Name string
 
 	Text         color.Color
-	Dim          color.Color // подсказки, второстепенное
+	Dim          color.Color // hints, secondary text
 	LineNr       color.Color
-	CursorLineBg color.Color // строка курсора в файле (VIEW-02)
-	SelectionBg  color.Color // курсор дерева, выбор в списке
-	BarBg        color.Color // верхняя и нижняя строки
+	CursorLineBg color.Color // cursor line in a file (VIEW-02)
+	SelectionBg  color.Color // tree cursor, selection in a list
+	BarBg        color.Color // top and bottom bars
 	Border       color.Color
-	Accent       color.Color // имя проекта, клавиши в подсказках
-	Warning      color.Color // detached HEAD, фильтр
+	Accent       color.Color // project name, keys in hints
+	Warning      color.Color // detached HEAD, filter
 	Error        color.Color
-	OpenFile     color.Color // открытый файл в дереве (TREE-06)
+	OpenFile     color.Color // open file in the tree (TREE-06)
 	Dir          color.Color
 
 	Classes [numClasses]color.Color
@@ -30,7 +30,7 @@ type Theme struct {
 
 func c(s string) color.Color { return lipgloss.Color(s) }
 
-// Dark — тёмная тема.
+// Dark is the dark theme.
 var Dark = func() Theme {
 	t := Theme{
 		Name:         "dark",
@@ -71,7 +71,7 @@ var Dark = func() Theme {
 	return t
 }()
 
-// Light — светлая тема.
+// Light is the light theme.
 var Light = func() Theme {
 	t := Theme{
 		Name:         "light",
@@ -112,7 +112,7 @@ var Light = func() Theme {
 	return t
 }()
 
-// ByName возвращает тему по имени из конфига.
+// ByName returns the theme for a config name.
 func ByName(name string) Theme {
 	if name == "light" {
 		return Light
@@ -120,7 +120,7 @@ func ByName(name string) Theme {
 	return Dark
 }
 
-// Style — стиль класса.
+// Style is the style of a class.
 func (t Theme) Style(cl Class) lipgloss.Style {
 	s := lipgloss.NewStyle().Foreground(t.Classes[cl])
 	if t.Italic[cl] {

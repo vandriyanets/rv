@@ -18,7 +18,7 @@ import (
 	"rv/internal/testgit"
 )
 
-// ---- golden-кадры этапа 1 (раздел 10) ----
+// ---- stage 1 golden frames (section 10) ----
 
 func TestGoldenEmptyView(t *testing.T) {
 	m := testModel(t, demoRepo(t).Dir, "")
@@ -29,7 +29,7 @@ func TestGoldenFileWithWrap(t *testing.T) {
 	m := testModel(t, demoRepo(t).Dir, "")
 	press(m, "s", "s", "s", "enter", "tab", "down", "down", "down", "down", "down")
 	if m.openRel != "main.go" {
-		t.Fatalf("открыт %q", m.openRel)
+		t.Fatalf("open: %q", m.openRel)
 	}
 	golden(t, "file_wrapped", screen(m))
 }
@@ -62,21 +62,21 @@ func TestGoldenHelp(t *testing.T) {
 	golden(t, "help", screen(m))
 }
 
-// ---- поведение ----
+// ---- behavior ----
 
 func TestTooSmallWindow(t *testing.T) {
 	m := testModel(t, demoRepo(t).Dir, "")
 	m.Update(tea.WindowSizeMsg{Width: 79, Height: 30})
-	if !strings.Contains(screen(m), "Окно слишком маленькое") {
-		t.Errorf("нет сообщения о маленьком окне:\n%s", screen(m))
+	if !strings.Contains(screen(m), "Window too small") {
+		t.Errorf("no small window message:\n%s", screen(m))
 	}
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
-	if strings.Contains(screen(m), "маленькое") {
-		t.Error("после увеличения окна сообщение осталось")
+	if strings.Contains(screen(m), "too small") {
+		t.Error("message stayed after the window grew")
 	}
 }
 
-// Переключение ветки через окно: поиск, Enter, пересчёт состояния (BR-01, BR-06).
+// Switching a branch through the window: search, Enter, state recomputed (BR-01, BR-06).
 func TestSwitchBranch(t *testing.T) {
 	r := demoRepo(t)
 	m := testModel(t, r.Dir, "")
@@ -84,22 +84,22 @@ func TestSwitchBranch(t *testing.T) {
 	typeText(m, "login")
 	press(m, "enter")
 	if m.modal != nil {
-		t.Fatalf("окно не закрылось:\n%s", screen(m))
+		t.Fatalf("window did not close:\n%s", screen(m))
 	}
 	if got := m.projects[0].head.Branch; got != "feature/login" {
-		t.Errorf("ветка %q", got)
+		t.Errorf("branch %q", got)
 	}
 	s := screen(m)
-	if !strings.Contains(s, "Ветка переключена: feature/login") {
-		t.Errorf("нет сообщения:\n%s", s)
+	if !strings.Contains(s, "Switched to branch feature/login") {
+		t.Errorf("no message:\n%s", s)
 	}
-	// В feature/login нет изменений util: список файлов пересчитан, файл всё ещё есть.
+	// feature/login has no util changes: the file list is recomputed, the file is still there.
 	if !m.projects[0].fileSet["internal/util/strings.go"] {
-		t.Error("список файлов не пересчитан")
+		t.Error("file list not recomputed")
 	}
 }
 
-// Грязное дерево: отказ, файл не изменён, окно перечисляет файл (BR-04, раздел 10).
+// Dirty tree: refusal, the file is unchanged, the window lists the file (BR-04, section 10).
 func TestRefusalKeepsFiles(t *testing.T) {
 	r := demoRepo(t)
 	m := testModel(t, r.Dir, "")
@@ -108,20 +108,20 @@ func TestRefusalKeepsFiles(t *testing.T) {
 	typeText(m, "login")
 	press(m, "enter")
 	s := screen(m)
-	for _, want := range []string{"Ветка не переключена", "go.mod", "rv ничего не менял"} {
+	for _, want := range []string{"Branch not switched", "go.mod", "rv changed nothing"} {
 		if !strings.Contains(s, want) {
-			t.Errorf("в окне отказа нет %q:\n%s", want, s)
+			t.Errorf("refusal window has no %q:\n%s", want, s)
 		}
 	}
 	if r.Read("go.mod") != "module changed\n" {
-		t.Error("файл изменён")
+		t.Error("file changed")
 	}
 	if m.projects[0].head.Branch != "main" {
-		t.Errorf("ветка сменилась: %s", m.projects[0].head.Branch)
+		t.Errorf("branch changed: %s", m.projects[0].head.Branch)
 	}
 }
 
-// RUN-05: rv <проект> <ветка> переключает ветку после старта.
+// RUN-05: rv <project> <branch> switches the branch after startup.
 func TestStartupBranch(t *testing.T) {
 	r := demoRepo(t)
 	cfg := config.Default()
@@ -133,29 +133,29 @@ func TestStartupBranch(t *testing.T) {
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	drain(m, m.Init())
 	if got := m.projects[0].head.Branch; got != "feature/login" {
-		t.Errorf("ветка после старта: %q", got)
+		t.Errorf("branch after startup: %q", got)
 	}
 }
 
-// Фильтр: N=1 — только файлы последнего коммита; выключение возвращает
-// прежнее раскрытие (FILT-01, FILT-07).
+// Filter: N=1 shows only files of the last commit; turning it off restores
+// the previous expansion (FILT-01, FILT-07).
 func TestFilterToggle(t *testing.T) {
 	r := demoRepo(t)
 	m := testModel(t, r.Dir, "recent_commits = 1")
-	press(m, "s", "d") // internal раскрыт
+	press(m, "s", "d") // internal expanded
 	before := screen(m)
 	press(m, "alt+c")
 	s := screen(m)
-	if !strings.Contains(s, "strings.go") || strings.Contains(s, "README.md") || !strings.Contains(s, "последние 1 коммит") {
-		t.Errorf("фильтр N=1:\n%s", s)
+	if !strings.Contains(s, "strings.go") || strings.Contains(s, "README.md") || !strings.Contains(s, "last 1 commit") {
+		t.Errorf("filter N=1:\n%s", s)
 	}
 	press(m, "alt+c")
 	if after := screen(m); after != before {
-		t.Errorf("после выключения дерево другое:\n%s\nбыло:\n%s", after, before)
+		t.Errorf("tree differs after turning off:\n%s\nbefore:\n%s", after, before)
 	}
 }
 
-// Alt+N задаёт N и включает фильтр (FILT-03).
+// Alt+N sets N and turns the filter on (FILT-03).
 func TestSetRecentN(t *testing.T) {
 	m := testModel(t, demoRepo(t).Dir, "")
 	press(m, "alt+n", "ctrl+u")
@@ -170,32 +170,32 @@ func TestSetRecentN(t *testing.T) {
 	}
 }
 
-// Пустой репозиторий: сообщение вместо дерева (FILT-04).
+// Empty repository: a message instead of the tree (FILT-04).
 func TestFilterEmptyRepo(t *testing.T) {
 	r := testgit.New(t)
 	r.Write("a.txt", "x")
 	m := testModel(t, r.Dir, "")
 	press(m, "alt+c")
-	if !strings.Contains(screen(m), "В репозитории нет коммитов") {
-		t.Errorf("нет сообщения:\n%s", screen(m))
+	if !strings.Contains(screen(m), "No commits yet") {
+		t.Errorf("no message:\n%s", screen(m))
 	}
 }
 
-// Вне git фильтр не включается, rv объясняет почему (FILT-05).
+// Outside git the filter does not turn on, and rv explains why (FILT-05).
 func TestFilterOutsideGit(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("x"), 0o644)
 	if _, ok := git.Discover(dir); ok {
-		t.Skip("временная папка внутри git-репозитория")
+		t.Skip("temp folder is inside a git repository")
 	}
 	m := testModel(t, dir, "")
 	press(m, "alt+c")
-	if m.filter || !strings.Contains(screen(m), "только в git-проектах") {
+	if m.filter || !strings.Contains(screen(m), "only in git projects") {
 		t.Errorf("filter=%v\n%s", m.filter, screen(m))
 	}
 }
 
-// Файл с escape-последовательностями не попадает в терминал как управление (SEC-01, раздел 10).
+// A file with escape sequences does not reach the terminal as control (SEC-01, section 10).
 func TestEscapeSequencesSanitized(t *testing.T) {
 	r := testgit.New(t)
 	r.CommitFiles("evil", map[string]string{"evil.txt": "clear\x1b[2J title\x1b]0;pwned\x07 end\n"})
@@ -204,15 +204,15 @@ func TestEscapeSequencesSanitized(t *testing.T) {
 	raw := m.Render()
 	for _, bad := range []string{"\x1b[2J", "\x1b]0;", "\x07"} {
 		if strings.Contains(raw, bad) {
-			t.Errorf("в выводе есть %q", bad)
+			t.Errorf("output contains %q", bad)
 		}
 	}
 	if !strings.Contains(screen(m), "clear\uFFFD[2J title\uFFFD]0;pwned\uFFFD end") {
-		t.Errorf("текст файла не показан:\n%s", screen(m))
+		t.Errorf("file text not shown:\n%s", screen(m))
 	}
 }
 
-// Изменение файла на диске: перечитывается, курсор на месте (VIEW-08).
+// A file changed on disk is reloaded, the cursor stays (VIEW-08).
 func TestReloadOnChange(t *testing.T) {
 	r := demoRepo(t)
 	m := testModel(t, r.Dir, "")
@@ -222,33 +222,33 @@ func TestReloadOnChange(t *testing.T) {
 	os.Chtimes(filepath.Join(r.Dir, "main.go"), future, future)
 	drain(m, m.onPoll(poll(m.openAbs, []*git.Repo{m.projects[0].repo})))
 	if !strings.Contains(screen(m), "// new") || m.view.Cursor() != 2 {
-		t.Errorf("курсор %d\n%s", m.view.Cursor(), screen(m))
+		t.Errorf("cursor %d\n%s", m.view.Cursor(), screen(m))
 	}
 	os.Remove(filepath.Join(r.Dir, "main.go"))
 	drain(m, m.onPoll(poll(m.openAbs, []*git.Repo{m.projects[0].repo})))
-	if !strings.Contains(screen(m), "Файла нет на диске") {
-		t.Errorf("удалённый файл:\n%s", screen(m))
+	if !strings.Contains(screen(m), "File is not on disk") {
+		t.Errorf("deleted file:\n%s", screen(m))
 	}
 }
 
-// HEAD изменился вне rv: состояние обновляется (BR-07), в том числе новый коммит.
+// HEAD changed outside rv: the state is refreshed (BR-07), including a new commit.
 func TestExternalHeadChange(t *testing.T) {
 	r := demoRepo(t)
 	m := testModel(t, r.Dir, "recent_commits = 1")
 	press(m, "alt+c")
 	r.Git("switch", "-q", "feature/login")
 	drain(m, m.onPoll(poll("", []*git.Repo{m.projects[0].repo})))
-	if m.projects[0].head.Branch != "feature/login" || !strings.Contains(screen(m), "Ветка переключена: feature/login") {
-		t.Errorf("ветка %q\n%s", m.projects[0].head.Branch, screen(m))
+	if m.projects[0].head.Branch != "feature/login" || !strings.Contains(screen(m), "Switched to branch feature/login") {
+		t.Errorf("branch %q\n%s", m.projects[0].head.Branch, screen(m))
 	}
-	r.CommitFiles("новый коммит", map[string]string{"fresh.go": "package fresh\n"})
+	r.CommitFiles("new commit", map[string]string{"fresh.go": "package fresh\n"})
 	drain(m, m.onPoll(poll("", []*git.Repo{m.projects[0].repo})))
 	if !strings.Contains(screen(m), "fresh.go") {
-		t.Errorf("фильтр не увидел новый коммит:\n%s", screen(m))
+		t.Errorf("filter did not see the new commit:\n%s", screen(m))
 	}
 }
 
-// Файл из аргумента открывается и показывается в дереве (RUN-03, TREE-06).
+// A file from the arguments is opened and shown in the tree (RUN-03, TREE-06).
 func TestOpenFileFromArgs(t *testing.T) {
 	r := demoRepo(t)
 	file := filepath.Join(r.Dir, "internal", "util", "strings.go")
@@ -261,32 +261,32 @@ func TestOpenFileFromArgs(t *testing.T) {
 	drain(m, m.Init())
 	row, _ := m.tree.Current()
 	if m.openRel != "internal/util/strings.go" || row.Node == nil || row.Node.Path != "internal/util/strings.go" {
-		t.Errorf("открыт %q, курсор дерева на %+v", m.openRel, row.Node)
+		t.Errorf("open %q, tree cursor on %+v", m.openRel, row.Node)
 	}
 }
 
 func TestConfigWarningsModal(t *testing.T) {
 	m := testModel(t, demoRepo(t).Dir, "theme = \"pink\"\n[keys.tree]\n\"ctrl+i\" = \"up\"\n")
 	s := screen(m)
-	if !strings.Contains(s, "Предупреждения настроек") || !strings.Contains(s, "theme") || !strings.Contains(s, "Ctrl+I") {
-		t.Errorf("окно предупреждений:\n%s", s)
+	if !strings.Contains(s, "Settings warnings") || !strings.Contains(s, "theme") || !strings.Contains(s, "Ctrl+I") {
+		t.Errorf("warnings window:\n%s", s)
 	}
 	press(m, "esc")
 	if m.modal != nil {
-		t.Error("окно не закрылось")
+		t.Error("window did not close")
 	}
 }
 
-// Без открытого файла подсказка строится из текущей раскладки (VIEW-10).
+// Without an open file the hint is built from the current keymap (VIEW-10).
 func TestHintUsesCurrentKeymap(t *testing.T) {
 	m := testModel(t, demoRepo(t).Dir, "[keys.global]\n\"ctrl+r\" = \"pick_branch\"\n\"alt+b\" = \"none\"\n")
 	s := screen(m)
 	if !strings.Contains(s, "Ctrl+R") || strings.Contains(s, "Alt+B") {
-		t.Errorf("подсказка не из текущей раскладки:\n%s", s)
+		t.Errorf("hint does not follow the current keymap:\n%s", s)
 	}
 }
 
-// Ввод не ждёт git (NFR-02): git с задержкой не тормозит Update.
+// Input does not wait for git (NFR-02): a slow git does not slow down Update.
 func TestUpdateDoesNotWaitForGit(t *testing.T) {
 	r := demoRepo(t)
 	slow := t.TempDir()
@@ -296,13 +296,13 @@ func TestUpdateDoesNotWaitForGit(t *testing.T) {
 
 	m := New(Options{Config: config.Default(), Plan: Plan{Targets: []Target{{Dir: r.Dir, Name: "demo"}}}, NoTimers: true})
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
-	_ = m.Init() // команды не выполняются: git «работает» в фоне
+	_ = m.Init() // commands are not run: git is "working" in the background
 	for _, k := range []string{"s", "d", "alt+c", "alt+b", "esc", "f5", "w", "tab"} {
 		start := time.Now()
 		m.handleKey(keyMsg(k))
 		m.Render()
 		if d := time.Since(start); d > 33*time.Millisecond {
-			t.Errorf("клавиша %s: %s", k, d)
+			t.Errorf("key %s: %s", k, d)
 		}
 	}
 }
@@ -314,7 +314,7 @@ func gitPath(t *testing.T) string {
 			return p
 		}
 	}
-	t.Skip("git не найден")
+	t.Skip("git not found")
 	return ""
 }
 
@@ -323,7 +323,7 @@ func fileExists(p string) bool {
 	return err == nil && !fi.IsDir()
 }
 
-// ---- разбор аргументов (RUN-01…05) ----
+// ---- argument resolution (RUN-01…05) ----
 
 func TestResolve(t *testing.T) {
 	r := demoRepo(t)
@@ -333,40 +333,40 @@ func TestResolve(t *testing.T) {
 
 	p, err := Resolve(nil, cfg, r.Dir)
 	if err != nil || len(p.Targets) != 1 || p.Targets[0].Dir != r.Dir {
-		t.Errorf("без аргументов: %+v %v", p, err)
+		t.Errorf("no arguments: %+v %v", p, err)
 	}
 	p, _ = Resolve([]string{r.Dir, r.Dir + "/", "."}, cfg, r.Dir)
 	if len(p.Targets) != 1 {
-		t.Errorf("повторы не схлопнуты: %+v", p.Targets)
+		t.Errorf("duplicates not collapsed: %+v", p.Targets)
 	}
 	p, _ = Resolve([]string{"api"}, cfg, r.Dir)
 	if len(p.Targets) != 1 || p.Targets[0].Name != "api" || p.Targets[0].Dir != other {
-		t.Errorf("алиас: %+v", p.Targets)
+		t.Errorf("alias: %+v", p.Targets)
 	}
 	p, _ = Resolve([]string{"internal/util/strings.go"}, cfg, r.Dir)
 	if p.OpenFile != filepath.Join(r.Dir, "internal/util/strings.go") || p.Targets[0].Dir != r.Dir {
-		t.Errorf("файл: %+v", p)
+		t.Errorf("file: %+v", p)
 	}
 	p, _ = Resolve([]string{r.Dir, "feature/login"}, cfg, r.Dir)
 	if p.Branch != "feature/login" || len(p.Targets) != 1 {
-		t.Errorf("проект и ветка: %+v", p)
+		t.Errorf("project and branch: %+v", p)
 	}
 	p, _ = Resolve([]string{r.Dir, "api"}, cfg, r.Dir)
 	if p.Branch != "" || len(p.Targets) != 2 {
-		t.Errorf("второй аргумент — алиас: %+v", p)
+		t.Errorf("second argument is an alias: %+v", p)
 	}
 	if _, err := Resolve([]string{"nope-xyz"}, cfg, r.Dir); err == nil {
-		t.Error("несуществующий аргумент принят")
+		t.Error("nonexistent argument accepted")
 	}
-	// Существующий путь с именем алиаса важнее алиаса (RUN-04).
+	// An existing path with an alias name wins over the alias (RUN-04).
 	os.Mkdir(filepath.Join(r.Dir, "api"), 0o755)
 	p, _ = Resolve([]string{"api"}, cfg, r.Dir)
 	if p.Targets[0].Dir != filepath.Join(r.Dir, "api") {
-		t.Errorf("путь не важнее алиаса: %+v", p.Targets)
+		t.Errorf("path does not win over the alias: %+v", p.Targets)
 	}
 }
 
-// ---- редактор (VIEW-09, SEC-02) ----
+// ---- editor (VIEW-09, SEC-02) ----
 
 func TestEditorArgs(t *testing.T) {
 	tests := []struct {
@@ -384,17 +384,17 @@ func TestEditorArgs(t *testing.T) {
 			t.Errorf("EditorArgs(%q) = %q, %v; want %q", tt.tmpl, got, err, tt.want)
 		}
 	}
-	// Кавычки и ; в пути не становятся частью команды: оболочки нет.
+	// Quotes and ; in the path do not become part of a command: there is no shell.
 	got, _ := EditorArgs("code -g {file}:{line}", `/x/"; rm -rf ~; echo ".go`, 1, 1)
 	if len(got) != 3 {
-		t.Errorf("путь разбит на аргументы: %q", got)
+		t.Errorf("path split into arguments: %q", got)
 	}
 	if _, err := EditorArgs(`code "unclosed`, "/f", 1, 1); err == nil {
-		t.Error("незакрытая кавычка принята")
+		t.Error("unclosed quote accepted")
 	}
 }
 
-// ---- цвет (ENV-05) ----
+// ---- color (ENV-05) ----
 
 func TestColorProfile(t *testing.T) {
 	env := func(kv map[string]string) func(string) string {
@@ -419,21 +419,32 @@ func TestColorProfile(t *testing.T) {
 	}
 }
 
-// ASCII-символы интерфейса (ENV-06).
+// ASCII UI symbols (ENV-06): with glyphs = "ascii" every screen is pure ASCII.
 func TestASCIIGlyphs(t *testing.T) {
 	m := testModel(t, demoRepo(t).Dir, `glyphs = "ascii"`)
-	press(m, "s", "d")
-	s := screen(m)
-	for _, r := range s {
-		if r > 0x7e && !(r >= 0x400 && r <= 0x4ff) && r != '—' && r != '–' && r != '×' {
-			t.Errorf("не-ASCII символ интерфейса %q в кадре:\n%s", r, s)
-			break
+	check := func(what string) {
+		t.Helper()
+		s := screen(m)
+		for _, r := range s {
+			if r > 0x7e {
+				t.Errorf("%s: non-ASCII UI character %q in the frame:\n%s", what, r, s)
+				return
+			}
 		}
 	}
+	press(m, "s", "d")
+	check("tree")
+	press(m, "alt+b")
+	check("branches")
+	press(m, "esc", "f1")
+	check("help")
+	press(m, "esc")
+	m.Update(tea.WindowSizeMsg{Width: 60, Height: 20})
+	check("small window")
 }
 
-// KEY-09, раздел 9: в дереве w/a/s/d, W/A/S/D (Caps Lock, Shift) и стрелки
-// дают одинаковые действия.
+// KEY-09, section 9: in the tree w/a/s/d, W/A/S/D (Caps Lock, Shift) and arrows
+// do the same.
 func TestWASDEquivalence(t *testing.T) {
 	r := demoRepo(t)
 	steps := []string{"down", "right", "down", "down", "up", "left", "up", "down"}
@@ -462,59 +473,59 @@ func TestWASDEquivalence(t *testing.T) {
 	for name, fr := range frames {
 		for i := range fr {
 			if fr[i] != frames["arrows"][i] {
-				t.Fatalf("%s, шаг %d (%s): кадр отличается от стрелок:\n%s\nстрелки:\n%s",
+				t.Fatalf("%s, step %d (%s): frame differs from arrows:\n%s\narrows:\n%s",
 					name, i+1, steps[i], fr[i], frames["arrows"][i])
 			}
 		}
 	}
-	// Шаги действительно двигают курсор: итоговый кадр не равен начальному.
+	// The steps really move the cursor: the final frame differs from the first.
 	if frames["arrows"][0] == frames["arrows"][1] {
-		t.Error("D/→ ничего не изменили")
+		t.Error("D/→ changed nothing")
 	}
 }
 
-// Alt+0 скрывает дерево, файл занимает всю ширину, Tab не теряет фокус (UI-02).
+// Alt+0 hides the tree, the file takes the full width, focus is not lost (UI-02).
 func TestToggleSidebar(t *testing.T) {
 	m := testModel(t, demoRepo(t).Dir, "")
 	press(m, "s", "s", "s", "enter", "alt+0")
 	s := screen(m)
 	if strings.Contains(s, "README.md") || !strings.HasPrefix(strings.Split(s, "\n")[1], "1 package main") {
-		t.Errorf("панель не скрыта:\n%s", s)
+		t.Errorf("tree not hidden:\n%s", s)
 	}
 	press(m, "down", "down")
 	if m.view.Cursor() != 2 {
-		t.Errorf("стрелки при скрытой панели: курсор %d", m.view.Cursor())
+		t.Errorf("arrows with the tree hidden: cursor %d", m.view.Cursor())
 	}
 	press(m, "alt+0")
 	if !strings.Contains(screen(m), "README.md") {
-		t.Error("панель не вернулась")
+		t.Error("tree did not come back")
 	}
 }
 
-// Вставка из буфера идёт в поле ввода окна; управляющие символы отбрасываются.
+// A paste goes to the window input field; control characters are dropped.
 func TestPasteIntoInput(t *testing.T) {
 	m := testModel(t, demoRepo(t).Dir, "")
 	press(m, "alt+b")
 	m.Update(tea.PasteMsg{Content: "log\x1b[2Jin\n"})
 	bm := m.modal.(*branchModal)
 	if got := bm.input.String(); strings.ContainsAny(got, "\x1b\n") || !strings.HasPrefix(got, "log") {
-		t.Errorf("поле после вставки: %q", got)
+		t.Errorf("field after paste: %q", got)
 	}
 }
 
-// GIT-03: выход во время git switch ждёт его окончания.
+// GIT-03: quitting during git switch waits for it to finish.
 func TestQuitWaitsForSwitch(t *testing.T) {
 	r := demoRepo(t)
 	m := testModel(t, r.Dir, "")
 	press(m, "alt+b")
 	typeText(m, "login")
-	cmd := m.handleKey(keyMsg("enter")) // switch запущен, но не выполнен
+	cmd := m.handleKey(keyMsg("enter")) // switch started but not run yet
 	if !m.switching {
-		t.Fatal("переключение не началось")
+		t.Fatal("switch did not start")
 	}
 	if q := m.handleKey(keyMsg("ctrl+q")); q != nil {
 		if _, isQuit := q().(tea.QuitMsg); isQuit {
-			t.Fatal("выход не дождался git switch")
+			t.Fatal("quit did not wait for git switch")
 		}
 	}
 	var quit bool
@@ -538,39 +549,39 @@ func TestQuitWaitsForSwitch(t *testing.T) {
 	}
 	run(cmd)
 	if !quit {
-		t.Error("после git switch rv не вышел")
+		t.Error("rv did not quit after git switch")
 	}
 	if b := r.Git("branch", "--show-current"); strings.TrimSpace(b) != "feature/login" {
-		t.Errorf("ветка %q", b)
+		t.Errorf("branch %q", b)
 	}
 }
 
-// NFR-08: с открытым файлом 1 МБ (с подсветкой) память процесса не больше 200 МБ.
+// NFR-08: with a 1 MB file open (highlighted) the process uses at most 200 MB.
 func TestMemoryWith1MBFile(t *testing.T) {
 	dir := t.TempDir()
 	var b strings.Builder
 	for i := 0; b.Len() < 1000<<10; i++ {
-		fmt.Fprintf(&b, "func f%d(x int) string { return fmt.Sprint(\"строка\", x) } // %d\n", i, i)
+		fmt.Fprintf(&b, "func f%d(x int) string { return fmt.Sprint(\"line\", x) } // %d\n", i, i)
 	}
 	os.WriteFile(filepath.Join(dir, "big.go"), []byte(b.String()), 0o644)
 	m := testModel(t, dir, "")
 	press(m, "enter")
 	if m.openRel != "big.go" || len(m.spans) == 0 {
-		t.Fatalf("файл не открыт или не подсвечен: %q, spans %d", m.openRel, len(m.spans))
+		t.Fatalf("file not open or not highlighted: %q, spans %d", m.openRel, len(m.spans))
 	}
 	press(m, "tab", "end")
 	m.Render()
 	runtime.GC()
 	var ms runtime.MemStats
 	runtime.ReadMemStats(&ms)
-	runtime.KeepAlive(m) // модель с файлом должна быть жива во время замера
-	t.Logf("память от ОС: %d МБ, куча: %d МБ", ms.Sys>>20, ms.HeapAlloc>>20)
+	runtime.KeepAlive(m) // the model with the file must be alive during the measurement
+	t.Logf("memory from the OS: %d MB, heap: %d MB", ms.Sys>>20, ms.HeapAlloc>>20)
 	if ms.Sys > 200<<20 {
-		t.Errorf("память %d МБ, бюджет 200 МБ", ms.Sys>>20)
+		t.Errorf("memory %d MB, budget 200 MB", ms.Sys>>20)
 	}
 }
 
-// ENV-03: диск Windows — /mnt/<буква>, а не любая папка в /mnt.
+// ENV-03: a Windows drive is /mnt/<letter>, not any folder in /mnt.
 func TestMntDetection(t *testing.T) {
 	for path, want := range map[string]bool{
 		"/mnt/c": true, "/mnt/c/work/api": true, "/mnt/D/x": true,
@@ -582,7 +593,7 @@ func TestMntDetection(t *testing.T) {
 	}
 }
 
-// ENV-07: на /mnt больше половины файлов «изменены» — подсказка про autocrlf.
+// ENV-07: on /mnt more than half the files "modified" gives the autocrlf hint.
 func TestRefusalAutocrlfHint(t *testing.T) {
 	m := testModel(t, demoRepo(t).Dir, "")
 	p := m.projects[0]
@@ -591,10 +602,10 @@ func TestRefusalAutocrlfHint(t *testing.T) {
 		return strings.Contains(strings.Join(lm.lines, "\n"), "core.autocrlf")
 	}
 	if has() {
-		t.Error("подсказка вне /mnt")
+		t.Error("hint outside /mnt")
 	}
 	p.onMnt = true
 	if p.tracked != 5 || !has() {
-		t.Errorf("нет подсказки: tracked=%d", p.tracked)
+		t.Errorf("no hint: tracked=%d", p.tracked)
 	}
 }

@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// options — результат разбора командной строки (RUN-06).
+// options is the result of parsing the command line (RUN-06).
 type options struct {
 	configPath   string // --config
 	printConfig  bool   // --print-config
@@ -13,12 +13,12 @@ type options struct {
 	version      bool   // --version
 	help         bool   // -h, --help
 
-	// args — позиционные аргументы в исходном порядке: пути, алиасы, файл,
-	// ветка (RUN-01…05). Их смысл определяется позже, когда известен конфиг.
+	// args are the positional arguments in their original order: paths, aliases,
+	// a file, a branch (RUN-01…05). Their meaning is decided later, once the config is known.
 	args []string
 }
 
-// boolFlags — флаги без значения.
+// boolFlags are the flags without a value.
 var boolFlags = map[string]func(*options){
 	"--print-config":  func(o *options) { o.printConfig = true },
 	"--startup-trace": func(o *options) { o.startupTrace = true },
@@ -29,11 +29,11 @@ var boolFlags = map[string]func(*options){
 
 const configFlag = "--config"
 
-// parseArgs разбирает аргументы командной строки без os.Args[0].
+// parseArgs parses the command line arguments without os.Args[0].
 //
-// Флаги можно писать до и после позиционных аргументов. После "--" всё
-// считается позиционными аргументами (путь, начинающийся с "-"). Одиночный
-// "-" — позиционный аргумент.
+// Flags may come before and after positional arguments. Everything after "--"
+// is positional (a path that starts with "-"). A single "-" is a positional
+// argument.
 func parseArgs(argv []string) (options, error) {
 	var o options
 	for i := 0; i < len(argv); i++ {
@@ -46,21 +46,21 @@ func parseArgs(argv []string) (options, error) {
 			o.args = append(o.args, a)
 		case a == configFlag:
 			if i+1 >= len(argv) || strings.HasPrefix(argv[i+1], "-") {
-				return o, fmt.Errorf("флагу %s нужен путь к файлу", configFlag)
+				return o, fmt.Errorf("flag %s needs a file path", configFlag)
 			}
 			i++
 			o.configPath = argv[i]
 		case strings.HasPrefix(a, configFlag+"="):
 			v := strings.TrimPrefix(a, configFlag+"=")
 			if v == "" {
-				return o, fmt.Errorf("флагу %s нужен путь к файлу", configFlag)
+				return o, fmt.Errorf("flag %s needs a file path", configFlag)
 			}
 			o.configPath = v
 		default:
 			name, _, hasValue := strings.Cut(a, "=")
 			if set, ok := boolFlags[name]; ok {
 				if hasValue {
-					return o, fmt.Errorf("флаг %s не принимает значение", name)
+					return o, fmt.Errorf("flag %s does not take a value", name)
 				}
 				set(&o)
 				continue
@@ -71,30 +71,30 @@ func parseArgs(argv []string) (options, error) {
 	return o, nil
 }
 
-// unknownFlagError подсказывает длинную форму, если флаг написан с одним дефисом.
+// unknownFlagError suggests the long form if the flag was written with one dash.
 func unknownFlagError(name string) error {
 	if !strings.HasPrefix(name, "--") {
 		long := "-" + name
 		if _, ok := boolFlags[long]; ok || long == configFlag {
-			return fmt.Errorf("неизвестный флаг %q, возможно, %s", name, long)
+			return fmt.Errorf("unknown flag %q, did you mean %s", name, long)
 		}
 	}
-	return fmt.Errorf("неизвестный флаг %q", name)
+	return fmt.Errorf("unknown flag %q", name)
 }
 
-const usage = `rv — просмотр кода и локальное ревью в git-репозиториях.
+const usage = `rv: code viewer for local review in git repositories.
 
-Использование:
-  rv [флаги] [путь | алиас | файл]...
-  rv [флаги] <проект> <ветка>
+Usage:
+  rv [flags] [path | alias | file]...
+  rv [flags] <project> <branch>
 
-Флаги:
-  --config <путь>    файл настроек; по умолчанию $XDG_CONFIG_HOME/rv/config.toml
-                     или ~/.config/rv/config.toml
-  --print-config     вывести пример настроек со значениями по умолчанию
-  --startup-trace    нарисовать первый кадр, вывести время старта и выйти
-  --version          версия rv
-  -h, --help         эта справка
+Flags:
+  --config <path>    settings file; default $XDG_CONFIG_HOME/rv/config.toml
+                     or ~/.config/rv/config.toml
+  --print-config     print a sample config with the default values
+  --startup-trace    draw the first frame, print the startup time and exit
+  --version          rv version
+  -h, --help         this help
 
-Аргумент после "--" считается путём, даже если начинается с "-".
+An argument after "--" is a path even if it starts with "-".
 `

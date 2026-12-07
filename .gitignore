@@ -1,5 +1,5 @@
-# сборка
+# build output
 /bin/
 
-# метки скачивания Windows (альтернативные потоки NTFS, скопированные в WSL)
+# Windows download marks (NTFS alternate streams copied into WSL)
 *:Zone.Identifier
