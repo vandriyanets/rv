@@ -1,0 +1,45 @@
+# ~/.config/rv/config.toml — значения по умолчанию
+
+editor = "code -g {file}:{line}"   # {file}, {line}, {col}
+theme = "dark"                     # dark | light
+color = "auto"                     # auto | truecolor | 256
+glyphs = "unicode"                 # unicode | ascii
+tab_width = 4
+recent_commits = 10                # N для фильтра «файлы из N последних коммитов»
+ignore = [".git", "node_modules", "vendor", "dist", "build", "target"]  # для папок вне git
+roots = ["~/src"]                  # этап 4: где искать репозитории для ссылок PR
+scan_depth = 3                     # этап 4
+
+# Ключи верхнего уровня — до первой [таблицы]: после неё они попадут внутрь таблицы.
+
+[viewer]
+highlight_max_kb = 1024            # больше — без подсветки
+open_max_mb = 50                   # больше — не открывать
+diff_context = 3                   # этап 3
+
+[git]                              # этапы 3–5
+fetch_interval_min = 10
+parallel_jobs = 8
+
+[search]                           # этап 2
+max_results = 5000
+history_size = 100
+
+# Примеры ниже закомментированы: раскомментируйте и поправьте под себя.
+
+# Короткие имена проектов: rv api
+# [projects.api]
+# path = "~/src/backend/api"
+# base_branch = "develop"          # этап 3; вместо origin/HEAD
+
+# [[url_rules]]                    # этап 4
+# name = "corp-gitlab"
+# pattern = '^https://gitlab\.corp\.example/(?P<repo>.+?)/-/merge_requests/(?P<number>\d+)'
+# remote = "gitlab.corp.example/{repo}"
+# pr_ref = "refs/merge-requests/{number}/head"
+
+# Клавиши: раздел 9 ТЗ, справка rv — F1. "none" снимает привязку.
+# [keys.global]
+# "ctrl+q" = "quit"
+# [keys.tree]
+# "j" = "down"
